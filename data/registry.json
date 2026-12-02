@@ -273,5 +273,16 @@
     "click_steps": [],
     "report_url": null,
     "notes": "Designated July 2024 (separate from the December 2023 adult VLOP batch)"
+  },
+  {
+    "service_name": "Wikipedia",
+    "platform": "Wikimedia Foundation",
+    "tier": "vlop",
+    "period_start": "2026-01-01",
+    "period_end": "2026-06-30",
+    "transparency_page_url": "https://foundation.wikimedia.org/wiki/File:Wikipedia_-_DSA_transparency_report_template_2026-08-31.xls",
+    "click_steps": [],
+    "report_url": null,
+    "notes": "Legacy XLS workbook ingested through dsa-transparency-data/refresh_vlop.py."
   }
 ]

@@ -13,9 +13,10 @@ exposed as a queryable table *and* a public dashboard.
 Highlights of the corpus:
 
 - **EU Digital Services Act (DSA) transparency reports** — content-moderation
-  statistics for the 25 designated Very Large Online Platforms / Search Engines
-  (H1 2026, tables 3–11 of the DSA Implementing Regulation template; vendored at
-  `data/vlop-dsa.json`), **plus 80 non-VLOP services** that file the same EU
+  statistics for 25 designated Very Large Online Platforms / Search Engines and
+  Google's Multi-Services reporting unit (H1 2026, tables 3–11 of the DSA
+  Implementing Regulation template; vendored at `data/vlop-dsa.json`),
+  **plus 80 services** with filings under the same EU
   harmonised template (Ceneo, Cloudflare, Dailymotion, Carrefour, DuckDuckGo,
   Expedia, Nintendo eShop, Square Enix, Miniclip, Roblox, Vimeo, Vinted, …; vendored at
   `data/harmonised-reports.json`, loaded by `seed_harmonised.py`). All share the
@@ -564,7 +565,7 @@ structured query API.
 
 Star schema — shared dimension tables plus one fact table per Annex I report
 part. The `reports` table carries a `tier` per submitted report, so the same
-`t3`–`t11` tables hold both the 25 VLOP services (tier `vlop`) and the non-VLOP
+`t3`–`t11` tables hold both the 26 VLOP/VLOSE reporting units (tier `vlop`) and the non-VLOP
 harmonised reports (tier `online-platform`/`hosting`/`intermediary`) appended by
 `seed_harmonised.py` — 80 services across 82 reports today, growing as more
 non-VLOP platforms are ingested.
