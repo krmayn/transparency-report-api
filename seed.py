@@ -252,6 +252,16 @@ CREATE TABLE services   (id INTEGER PRIMARY KEY, name TEXT NOT NULL, platform TE
 CREATE TABLE categories (id INTEGER PRIMARY KEY, code TEXT NOT NULL, label TEXT NOT NULL, is_total INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE sections   (id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL DEFAULT '');
 CREATE TABLE indicators (id INTEGER PRIMARY KEY, name TEXT NOT NULL, key TEXT NOT NULL DEFAULT '');
+CREATE TABLE dsa_sources (
+    id INTEGER PRIMARY KEY, service TEXT NOT NULL, annex INTEGER NOT NULL,
+    surface TEXT NOT NULL, file TEXT NOT NULL, sheet TEXT, sha256 TEXT NOT NULL,
+    archive_url TEXT NOT NULL, headers TEXT NOT NULL, supersedes TEXT
+);
+CREATE TABLE dsa_source_rows (
+    source_id INTEGER NOT NULL, source_row INTEGER NOT NULL, annex INTEGER NOT NULL,
+    fact_row INTEGER, cells TEXT NOT NULL, issues TEXT NOT NULL, reported_value TEXT, qualifier TEXT, lower_bound REAL, upper_bound REAL,
+    PRIMARY KEY(source_id, source_row), UNIQUE(annex, fact_row)
+);
 CREATE TABLE scopes     (id INTEGER PRIMARY KEY, name TEXT NOT NULL, is_total INTEGER NOT NULL DEFAULT 0, key TEXT NOT NULL DEFAULT '');
 CREATE TABLE surfaces   (id INTEGER PRIMARY KEY, name TEXT NOT NULL, is_total INTEGER NOT NULL DEFAULT 0);
 
@@ -1224,8 +1234,29 @@ def build_db(data: dict[str, Any], db_path: str) -> dict[str, int]:
             )
             summary[table] = len(rows)
 
+        if "coverage" in data:
+            conn.execute("INSERT INTO meta VALUES (?, ?)", ("filing_coverage", json.dumps(data["coverage"])))
+        for source_id, source in enumerate(data.get("quality", []), 1):
+            annex = source["table"]
+            conn.execute("INSERT INTO dsa_sources VALUES (?,?,?,?,?,?,?,?,?,?)", (
+                source_id, source["service"], annex, source["surface"], source["file"],
+                source["sheet"], source["sha256"], source["archive_url"], json.dumps(source["headers"]),
+                json.dumps(source["supersedes"]) if source.get("supersedes") else None))
+            value_column = next((i for i, h in enumerate(source["headers"]) if str(h).strip() == "Value"), None)
+            conn.executemany("INSERT INTO dsa_source_rows VALUES (?,?,?,?,?,?,?,?,?,?)", (
+                (source_id, row_number, annex, fact, json.dumps(cells), json.dumps(issues),
+                 cells[value_column] if value_column is not None else None, *(bounds or [None]*3))
+                for row_number, (fact, cells, bounds, issues) in enumerate(source["rows"], 2)
+            ))
         conn.commit()
         normalize_dimensions(conn)
+        # Dimension normalization can remove template placeholders. Keep their
+        # source rows for inspection without linking to subsequently reused ids.
+        for table, (_, key) in _FACT_TABLES.items():
+            conn.execute(
+                f"UPDATE dsa_source_rows SET fact_row=NULL WHERE annex=? AND fact_row "
+                f"NOT IN (SELECT rowid FROM {table} WHERE report_id=0)", (int(key[1:]),))
+        conn.commit()
         return summary
     finally:
         conn.close()

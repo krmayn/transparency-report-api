@@ -5251,3 +5251,51 @@ class TestDimensionNormalization:
         # is_total=1 → 100 (the EU total); all-rows mixes total + leaves (100 + 100
         # + 42) and over-counts.
         assert only_total == 100 and all_rows == 242
+
+
+def test_vlop_source_traceability_and_qualified_exports(tmp_path, monkeypatch):
+    import main
+    import sqlite3
+    from pathlib import Path
+    import seed
+
+    snapshot = json.loads((Path(__file__).parent / "data/vlop-dsa.json").read_bytes())
+    database = str(tmp_path / "filings.db")
+    seed.build_db(snapshot, database)
+    monkeypatch.setattr(main, "DB_PATH", database)
+    monkeypatch.setattr(main, "_meta_cache", None)
+    quality = client.get("/api/dsa-quality").json()
+    expected = {s["service"] for s in quality["coverage"]["services"]
+                if s["status"] in ("expected", "supplementary reporting unit")}
+    assert {(s["service"], s["annex"]) for s in quality["sources"]} == {
+        (service, annex) for service in expected for annex in range(3, 12)}
+    with sqlite3.connect(database) as conn:
+        for table, (_, key) in seed._FACT_TABLES.items():
+            # Every surviving normalized row leads to exactly one source row
+            # from the same reporter and annex, including explicit zeroes.
+            missing = conn.execute(f"""
+                SELECT COUNT(*) FROM {table} f JOIN services v ON v.id=f.service_id
+                LEFT JOIN dsa_source_rows q ON q.annex=? AND q.fact_row=f.rowid
+                LEFT JOIN dsa_sources s ON s.id=q.source_id
+                WHERE s.id IS NULL OR s.service != v.name""", (int(key[1:]),)).fetchone()[0]
+            assert missing == 0, table
+    def query(table, fields, **filters):
+        payload = {"table": table, "fields": fields, "query": {"and": [
+            {"operation": "EQ", "field_name": key, "field_values": [value]}
+            for key, value in filters.items()]}}
+        response = client.post("/api/explore", json=payload)
+        assert response.status_code == 200, response.text
+        return response.json()["rows"]
+
+    rows = query("t10_amar", ["value", "qualifier", "reported_value", "reported_lower_bound",
+                               "reported_upper_bound", "source_id", "source_row"],
+                 service_name="Booking.com", scope="TOTAL")
+    assert len(rows) == 1
+    value, qualifier, raw, lower, upper, source_id, source_row = rows[0]
+    assert (value, qualifier, raw.strip(), lower, upper) == (None, ">", "> 45", 45, None)
+    detail = client.get("/api/dsa-quality", params={
+        "source_id": source_id, "offset": source_row - 2, "limit": 1}).json()
+    assert detail["rows"][0]["cells"][detail["source"]["headers"].index("Value")] == raw
+    assert query("t10_amar", ["value"], service_name="Wikipedia", scope="AT") == [[3607000]]
+    assert any(s["service"] == "App Store" and s["annex"] == 3 and s["imported_rows"]
+               for s in quality["sources"])

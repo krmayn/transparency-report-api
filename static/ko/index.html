@@ -911,7 +911,7 @@
  </main>
 
   <footer>
-    <code>/api/overview</code>의 동일 출처 API에서 제공하는 공개 개요.
+    <a href="/api/dsa-quality">표별 출처, 체크섬 및 데이터 품질</a>.
     연구자는 <a href="/ko/api-key">API 키</a> + <a href="/docs">API</a>로 사용자 지정 쿼리를 실행할 수 있습니다. · <a href="/ko/privacy">개인정보</a>
     <p class="provenance" id="provenance" hidden><span class="prov-label">스냅샷:</span> <span id="prov-snap"></span> · <span class="prov-label">인용 방법:</span> <span id="prov-cite"></span></p>
   </footer>
@@ -1193,9 +1193,14 @@ async function renderTab(tab) {
   $("#tab-fallback").innerHTML = "<p class='loading'>불러오는 중…</p>";
   const q = buildTabQuery(tab);
   $("#tab-json").textContent = JSON.stringify(q, null, 2);
-  let d;
+  let d, bounds;
   try {
-    d = await explore(q);
+    const qualified = tab.table === "t10_amar" ? explore({
+      table: tab.table, fields: ["service_name", "reported_value"],
+      query: { and: [...tabFilters(tab.filters), {operation: "IN", field_name: "qualifier",
+        field_values: ["range", ">", "<", ">=", "<=", "≥", "≤"]}] }, max_count: 200
+    }) : Promise.resolve(null);
+    [d, bounds] = await Promise.all([explore(q), qualified]);
   } catch (err) {
     if (tabChart) { tabChart.destroy(); tabChart = null; }
     $("#tab-chart-frame").style.display = "none";
@@ -1207,6 +1212,12 @@ async function renderTab(tab) {
   // Surface the API's per-query advisories (cross-tier comparability, etc.) on the
   // curated tabs too — not just in the Explore/Compare/Ask panels.
   $("#tab-warn").innerHTML = warnNote(d);
+  if (bounds && bounds.rows.length) {
+    noteEl.textContent = "제공자가 보고한 단위의 EU 이용자 수 범위 또는 한계값: " +
+      bounds.rows.map(([name, value]) => name + " " + value).join(", ") + ". 막대는 정확한 수치를 표시합니다.";
+    noteEl.classList.remove("hidden");
+    d.rows = d.rows.filter(row => row[1] != null);
+  }
   if (tab.qual) { renderQual(d); return; }
   if (tab.composite) {
     const idx = {};

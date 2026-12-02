@@ -911,7 +911,7 @@
  </main>
 
   <footer>
-    Panoramica pubblica dall'API della stessa origine su <code>/api/overview</code>.
+    <a href="/api/dsa-quality">Fonti, checksum e qualità dei dati per tabella</a>.
     I ricercatori possono eseguire query personalizzate con una <a href="/it/api-key">chiave API</a> + <a href="/docs">API</a>. · <a href="/it/privacy">Privacy</a>
     <p class="provenance" id="provenance" hidden><span class="prov-label">Istantanea:</span> <span id="prov-snap"></span> · <span class="prov-label">Citare come:</span> <span id="prov-cite"></span></p>
   </footer>
@@ -1193,9 +1193,14 @@ async function renderTab(tab) {
   $("#tab-fallback").innerHTML = "<p class='loading'>Caricamento…</p>";
   const q = buildTabQuery(tab);
   $("#tab-json").textContent = JSON.stringify(q, null, 2);
-  let d;
+  let d, bounds;
   try {
-    d = await explore(q);
+    const qualified = tab.table === "t10_amar" ? explore({
+      table: tab.table, fields: ["service_name", "reported_value"],
+      query: { and: [...tabFilters(tab.filters), {operation: "IN", field_name: "qualifier",
+        field_values: ["range", ">", "<", ">=", "<=", "≥", "≤"]}] }, max_count: 200
+    }) : Promise.resolve(null);
+    [d, bounds] = await Promise.all([explore(q), qualified]);
   } catch (err) {
     if (tabChart) { tabChart.destroy(); tabChart = null; }
     $("#tab-chart-frame").style.display = "none";
@@ -1207,6 +1212,12 @@ async function renderTab(tab) {
   // Surface the API's per-query advisories (cross-tier comparability, etc.) on the
   // curated tabs too — not just in the Explore/Compare/Ask panels.
   $("#tab-warn").innerHTML = warnNote(d);
+  if (bounds && bounds.rows.length) {
+    noteEl.textContent = "Pubblico UE nelle unità dichiarate dal fornitore: " +
+      bounds.rows.map(([name, value]) => name + " " + value).join(", ") + ". Le barre mostrano i valori esatti.";
+    noteEl.classList.remove("hidden");
+    d.rows = d.rows.filter(row => row[1] != null);
+  }
   if (tab.qual) { renderQual(d); return; }
   if (tab.composite) {
     const idx = {};

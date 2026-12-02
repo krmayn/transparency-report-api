@@ -970,18 +970,20 @@ _J_AP_PER = "JOIN ap_periods       per ON per.id = f.period_id"
 _J_AP_CTY = "JOIN ap_countries     cty ON cty.id = f.country_id"
 _J_AP_RT  = "JOIN ap_request_types rt  ON rt.id  = f.request_type_id"
 
+_SOURCE_DIMS = {"source_id": "dq.source_id", "source_row": "dq.source_row"}
+
 TABLES: dict[str, TableSpec] = {
     "t3_member_state_orders": TableSpec(
         "Member-State orders to act on illegal content / to provide information (Art. 9 & 10), by category and scope.",
-        f"FROM t3_member_state_orders f {_J_RPT} {_J_SVC} {_J_CAT} {_J_SCOPE}",
-        {**_RPT_DIMS, **_SVC, **_CAT_DIMS, **_SCOPE_DIMS},
+        f"FROM t3_member_state_orders f {_J_RPT} {_J_SVC} {_J_CAT} {_J_SCOPE} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=3 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, **_SVC, **_CAT_DIMS, **_SCOPE_DIMS},
         {"orders_to_act": "f.orders_to_act", "items": "f.items",
          "orders_to_provide_info": "f.orders_to_provide_info"},
     ),
     "t4_notices": TableSpec(
         "Notices submitted under Art. 16, by category, with Trusted-Flagger (tf_) breakdowns.",
-        f"FROM t4_notices f {_J_RPT} {_J_SVC} {_J_CAT}",
-        {**_RPT_DIMS, **_SVC, **_CAT_DIMS},
+        f"FROM t4_notices f {_J_RPT} {_J_SVC} {_J_CAT} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=4 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, **_SVC, **_CAT_DIMS},
         {"notices": "f.notices", "tf_notices": "f.tf_notices", "items": "f.items",
          "tf_items": "f.tf_items", "median_time": "f.median_time", "tf_median_time": "f.tf_median_time",
          "actions_law": "f.actions_law", "tf_actions_law": "f.tf_actions_law",
@@ -989,44 +991,48 @@ TABLES: dict[str, TableSpec] = {
     ),
     "t5_own_initiative_illegal": TableSpec(
         "Own-initiative actions on illegal content, by category × restriction type.",
-        f"FROM t5_own_initiative_illegal f {_J_RPT} {_J_SVC} {_J_CAT}",
-        {**_RPT_DIMS, **_SVC, **_CAT_DIMS},
+        f"FROM t5_own_initiative_illegal f {_J_RPT} {_J_SVC} {_J_CAT} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=5 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, **_SVC, **_CAT_DIMS},
         dict(_OWN_INIT_MEASURES),
     ),
     "t6_own_initiative_tos": TableSpec(
         "Own-initiative actions on ToS violations, by category × restriction type × surface.",
-        f"FROM t6_own_initiative_tos f {_J_RPT} {_J_SVC} {_J_CAT} {_J_SURF}",
-        {**_RPT_DIMS, **_SVC, **_CAT_DIMS, **_SURF_DIMS},
+        f"FROM t6_own_initiative_tos f {_J_RPT} {_J_SVC} {_J_CAT} {_J_SURF} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=6 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, **_SVC, **_CAT_DIMS, **_SURF_DIMS},
         dict(_OWN_INIT_MEASURES),
     ),
     "t7_appeals_recidivism": TableSpec(
         "Appeals & recidivism (internal complaints, out-of-court disputes, repeat-offender suspensions), by section × indicator × scope × surface.",
-        f"FROM t7_appeals_recidivism f {_J_RPT} {_J_SVC} {_J_SEC} {_J_IND} {_J_SCOPE} {_J_SURF}",
-        {**_RPT_DIMS, **_SVC, **_SEC_DIMS, **_IND_DIMS, **_SCOPE_DIMS, **_SURF_DIMS},
+        f"FROM t7_appeals_recidivism f {_J_RPT} {_J_SVC} {_J_SEC} {_J_IND} {_J_SCOPE} {_J_SURF} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=7 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, **_SVC, **_SEC_DIMS, **_IND_DIMS, **_SCOPE_DIMS, **_SURF_DIMS},
         {"value": "f.value"},
     ),
     "t8_automated_means": TableSpec(
         "Use of automated means for content moderation, by section × indicator × scope × surface.",
-        f"FROM t8_automated_means f {_J_RPT} {_J_SVC} {_J_SEC} {_J_IND} {_J_SCOPE} {_J_SURF}",
-        {**_RPT_DIMS, **_SVC, **_SEC_DIMS, **_IND_DIMS, **_SCOPE_DIMS, **_SURF_DIMS},
-        {"value": "f.value"},
+        f"FROM t8_automated_means f {_J_RPT} {_J_SVC} {_J_SEC} {_J_IND} {_J_SCOPE} {_J_SURF} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=8 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, "qualifier": "dq.qualifier", "reported_value": "dq.reported_value", **_SVC, **_SEC_DIMS, **_IND_DIMS, **_SCOPE_DIMS, **_SURF_DIMS},
+        {"value": "f.value", "reported_lower_bound": "dq.lower_bound",
+         "reported_upper_bound": "dq.upper_bound",
+         "range_midpoint_source_units": "(dq.lower_bound + dq.upper_bound) / 2.0"},
     ),
     "t9_human_resources": TableSpec(
         "Human resources dedicated to content moderation, by section × indicator × scope.",
-        f"FROM t9_human_resources f {_J_RPT} {_J_SVC} {_J_SEC} {_J_IND} {_J_SCOPE}",
-        {**_RPT_DIMS, **_SVC, **_SEC_DIMS, **_IND_DIMS, **_SCOPE_DIMS},
+        f"FROM t9_human_resources f {_J_RPT} {_J_SVC} {_J_SEC} {_J_IND} {_J_SCOPE} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=9 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, **_SVC, **_SEC_DIMS, **_IND_DIMS, **_SCOPE_DIMS},
         {"value": "f.value"},
     ),
     "t10_amar": TableSpec(
         "Average Monthly Active Recipients (AMAR) in the EU, by scope.",
-        f"FROM t10_amar f {_J_RPT} {_J_SVC} {_J_SCOPE}",
-        {**_RPT_DIMS, **_SVC, **_SCOPE_DIMS},
-        {"value": "f.value"},
+        f"FROM t10_amar f {_J_RPT} {_J_SVC} {_J_SCOPE} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=10 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, "qualifier": "dq.qualifier", "reported_value": "dq.reported_value", **_SVC, **_SCOPE_DIMS},
+        {"value": "f.value", "reported_lower_bound": "dq.lower_bound",
+         "reported_upper_bound": "dq.upper_bound",
+         "range_midpoint_source_units": "(dq.lower_bound + dq.upper_bound) / 2.0"},
     ),
     "t11_qualitative": TableSpec(
         "Qualitative description (free text), by indicator. No numeric measures — request `qualitative_text` in `fields`.",
-        f"FROM t11_qualitative f {_J_RPT} {_J_SVC} {_J_IND}",
-        {**_RPT_DIMS, **_SVC, **_IND_DIMS, "qualitative_text": "f.value_text"},
+        f"FROM t11_qualitative f {_J_RPT} {_J_SVC} {_J_IND} LEFT JOIN dsa_source_rows dq ON f.report_id=0 AND dq.annex=11 AND dq.fact_row=f.rowid",
+        {**_RPT_DIMS, **_SOURCE_DIMS, **_SVC, **_IND_DIMS, "qualitative_text": "f.value_text"},
         {},
     ),
     "gr_removals": TableSpec(
@@ -2131,7 +2137,8 @@ def compile_query(req: QueryRequest) -> tuple[str, list[Any], list[str]]:
             columns.append(alias)
             col_expr[alias] = expr
     else:
-        fields = req.fields if req.fields is not None else list(spec.all_fields)
+        fields = req.fields if req.fields is not None else [field for field in spec.all_fields
+                                                         if field != "range_midpoint_source_units"]
         if not fields:
             raise QueryCompileError("`fields` must name at least one column.")
         for f in fields:
@@ -3010,6 +3017,41 @@ def _dataset_etag(request: Request, response: Response) -> Response | None:
     if inm and etag in {t.strip() for t in inm.split(",")}:
         return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "public, max-age=300"})
     return None
+
+
+@api_router.get("/dsa-quality")
+def dsa_quality(source_id: int | None = None, offset: int = Query(0, ge=0),
+                limit: int = Query(50, ge=1, le=200)) -> dict[str, Any]:
+    """VLOP source editions and coverage. Select an edition to inspect original rows."""
+    conn = _connect_ro()
+    try:
+        conn.row_factory = sqlite3.Row
+        if source_id is None:
+            rows = conn.execute("""
+                SELECT s.id AS source_id, s.service, s.annex, s.surface, s.file, s.sheet,
+                       s.sha256, s.archive_url, count(r.source_row) AS source_rows,
+                       count(r.fact_row) AS imported_rows, count(r.qualifier) AS qualified_rows,
+                       sum(CASE WHEN r.issues != '{}' THEN 1 ELSE 0 END) AS rows_with_flags
+                FROM dsa_sources s LEFT JOIN dsa_source_rows r ON r.source_id=s.id
+                GROUP BY s.id ORDER BY s.service, s.annex, s.surface""")
+            return {"coverage": json.loads(_dataset_meta().get("filing_coverage", "{}")),
+                    "sources": [dict(row) for row in rows]}
+        source = conn.execute("SELECT * FROM dsa_sources WHERE id=?", (source_id,)).fetchone()
+        if source is None:
+            raise HTTPException(status_code=404, detail="Unknown source edition")
+        metadata = dict(source)
+        metadata["headers"] = json.loads(metadata["headers"])
+        if metadata["supersedes"]:
+            metadata["supersedes"] = json.loads(metadata["supersedes"])
+        rows = conn.execute("""
+            SELECT source_row, fact_row, cells, issues, qualifier, lower_bound, upper_bound
+            FROM dsa_source_rows WHERE source_id=? ORDER BY source_row LIMIT ? OFFSET ?
+        """, (source_id, limit, offset))
+        return {"source": metadata, "rows": [dict(row) | {"cells": json.loads(row["cells"]),
+                                             "issues": json.loads(row["issues"])}
+                                              for row in rows]}
+    finally:
+        conn.close()
 
 
 @api_router.get("/overview")
@@ -4020,6 +4062,9 @@ def _leg_warnings(
         return []
     out: list[str] = []
     pinned = _filter_fields(query) | set(group_by or [])
+    if table in ("t8_automated_means", "t10_amar") and any(a.field_name == "value" for a in aggregates):
+        out.append("Aggregates of value use exact observations. Inspect reported_value, qualifier "
+                   "and reported bounds for observations expressed as a range or inequality.")
     for flag in ("category_is_total", "scope_is_total", "surface_is_total"):
         if flag in spec.dimensions and flag not in pinned:
             out.append(

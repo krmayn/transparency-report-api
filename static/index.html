@@ -998,7 +998,7 @@
  </main>
 
   <footer>
-    Public overview from the same-origin API at <code>/api/overview</code>.
+    <a href="/api/dsa-quality">Source editions, checksums and data quality by table</a>.
     Researchers can run custom queries with an <a href="/api-key">API key</a> + <a href="/docs">API</a>. · <a href="/privacy">Privacy</a>
     <p class="provenance" id="provenance" hidden><span class="prov-label">Snapshot:</span> <span id="prov-snap"></span> · <span class="prov-label">Cite as:</span> <span id="prov-cite"></span></p>
   </footer>
@@ -1548,9 +1548,14 @@ async function renderTab(tab) {
   $("#tab-fallback").innerHTML = "<p class='loading'>Loading…</p>";
   const q = buildTabQuery(tab);
   $("#tab-json").textContent = JSON.stringify(q, null, 2);
-  let d;
+  let d, bounds;
   try {
-    d = await explore(q);
+    const qualified = tab.table === "t10_amar" ? explore({
+      table: tab.table, fields: ["service_name", "reported_value"],
+      query: { and: [...tabFilters(tab.filters), {operation: "IN", field_name: "qualifier",
+        field_values: ["range", ">", "<", ">=", "<=", "≥", "≤"]}] }, max_count: 200
+    }) : Promise.resolve(null);
+    [d, bounds] = await Promise.all([explore(q), qualified]);
   } catch (err) {
     if (tabChart) { tabChart.destroy(); tabChart = null; }
     $("#tab-chart-frame").style.display = "none";
@@ -1562,6 +1567,12 @@ async function renderTab(tab) {
   // Surface the API's per-query advisories (cross-tier comparability, etc.) on the
   // curated tabs too — not just in the Explore/Compare/Ask panels.
   $("#tab-warn").innerHTML = warnNote(d);
+  if (bounds && bounds.rows.length) {
+    noteEl.textContent = "Qualified EU audience figures, in the publisher’s units: " +
+      bounds.rows.map(([name, value]) => name + " " + value).join(", ") + ". Bars show exact figures.";
+    noteEl.classList.remove("hidden");
+    d.rows = d.rows.filter(row => row[1] != null);
+  }
   if (tab.qual) { renderQual(d); return; }
   if (tab.composite) {
     const idx = {};

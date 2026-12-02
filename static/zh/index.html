@@ -911,7 +911,7 @@
  </main>
 
   <footer>
-    公开概览来自同源 API <code>/api/overview</code>。
+    <a href="/api/dsa-quality">各表来源、校验和与数据质量</a>.
     研究者可使用 <a href="/zh/api-key">API 密钥</a> + <a href="/docs">API</a> 运行自定义查询。 · <a href="/zh/privacy">隐私</a>
     <p class="provenance" id="provenance" hidden><span class="prov-label">快照：</span> <span id="prov-snap"></span> · <span class="prov-label">引用格式：</span> <span id="prov-cite"></span></p>
   </footer>
@@ -1193,9 +1193,14 @@ async function renderTab(tab) {
   $("#tab-fallback").innerHTML = "<p class='loading'>加载中…</p>";
   const q = buildTabQuery(tab);
   $("#tab-json").textContent = JSON.stringify(q, null, 2);
-  let d;
+  let d, bounds;
   try {
-    d = await explore(q);
+    const qualified = tab.table === "t10_amar" ? explore({
+      table: tab.table, fields: ["service_name", "reported_value"],
+      query: { and: [...tabFilters(tab.filters), {operation: "IN", field_name: "qualifier",
+        field_values: ["range", ">", "<", ">=", "<=", "≥", "≤"]}] }, max_count: 200
+    }) : Promise.resolve(null);
+    [d, bounds] = await Promise.all([explore(q), qualified]);
   } catch (err) {
     if (tabChart) { tabChart.destroy(); tabChart = null; }
     $("#tab-chart-frame").style.display = "none";
@@ -1207,6 +1212,12 @@ async function renderTab(tab) {
   // Surface the API's per-query advisories (cross-tier comparability, etc.) on the
   // curated tabs too — not just in the Explore/Compare/Ask panels.
   $("#tab-warn").innerHTML = warnNote(d);
+  if (bounds && bounds.rows.length) {
+    noteEl.textContent = "按提供方披露的单位列出的欧盟受众范围或界限：" +
+      bounds.rows.map(([name, value]) => name + " " + value).join(", ") + "。柱状图显示确切数值。";
+    noteEl.classList.remove("hidden");
+    d.rows = d.rows.filter(row => row[1] != null);
+  }
   if (tab.qual) { renderQual(d); return; }
   if (tab.composite) {
     const idx = {};

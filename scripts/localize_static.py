@@ -14607,5 +14607,14 @@ for _loc in ("es", "fr", "de", "it", "ja", "zh", "ko"):
     for _english, _translations in _MODERATOR_VIEWS.items():
         PAGES[_loc].setdefault("index.html", []).append((_english, _translations[_loc]))
 
+# Report provenance and qualified audience figures.
+PAGES['de']["index.html"] += [('Source editions, checksums and data quality by table', 'Quelldateien, Prüfsummen und Datenqualität je Tabelle'), ('Qualified EU audience figures, in the publisher’s units: ', 'EU-Reichweite in den vom Anbieter angegebenen Einheiten: '), ('. Bars show exact figures.', '. Die Balken zeigen exakte Werte.')]
+PAGES['es']["index.html"] += [('Source editions, checksums and data quality by table', 'Fuentes, sumas de verificación y calidad por tabla'), ('Qualified EU audience figures, in the publisher’s units: ', 'Audiencia de la UE en las unidades declaradas por el proveedor: '), ('. Bars show exact figures.', '. Las barras muestran cifras exactas.')]
+PAGES['fr']["index.html"] += [('Source editions, checksums and data quality by table', 'Sources, sommes de contrôle et qualité par tableau'), ('Qualified EU audience figures, in the publisher’s units: ', 'Audience dans l’UE, en unités déclarées par le fournisseur : '), ('. Bars show exact figures.', '. Les barres représentent les valeurs exactes.')]
+PAGES['it']["index.html"] += [('Source editions, checksums and data quality by table', 'Fonti, checksum e qualità dei dati per tabella'), ('Qualified EU audience figures, in the publisher’s units: ', 'Pubblico UE nelle unità dichiarate dal fornitore: '), ('. Bars show exact figures.', '. Le barre mostrano i valori esatti.')]
+PAGES['ja']["index.html"] += [('Source editions, checksums and data quality by table', '表ごとの出典、チェックサム、データ品質'), ('Qualified EU audience figures, in the publisher’s units: ', '提供者が公表した単位でのEU利用者数の範囲または限界値：'), ('. Bars show exact figures.', '。棒グラフは確定値を示します。')]
+PAGES['ko']["index.html"] += [('Source editions, checksums and data quality by table', '표별 출처, 체크섬 및 데이터 품질'), ('Qualified EU audience figures, in the publisher’s units: ', '제공자가 보고한 단위의 EU 이용자 수 범위 또는 한계값: '), ('. Bars show exact figures.', '. 막대는 정확한 수치를 표시합니다.')]
+PAGES['zh']["index.html"] += [('Source editions, checksums and data quality by table', '各表来源、校验和与数据质量'), ('Qualified EU audience figures, in the publisher’s units: ', '按提供方披露的单位列出的欧盟受众范围或界限：'), ('. Bars show exact figures.', '。柱状图显示确切数值。')]
+
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))
