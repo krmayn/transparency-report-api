@@ -2137,8 +2137,14 @@ def compile_query(req: QueryRequest) -> tuple[str, list[Any], list[str]]:
             columns.append(alias)
             col_expr[alias] = expr
     else:
-        fields = req.fields if req.fields is not None else [field for field in spec.all_fields
-                                                         if field != "range_midpoint_source_units"]
+        fields = req.fields
+        if fields is None:
+            # Keep the original column positions for clients that read row arrays.
+            appended = ("source_id", "source_row", "qualifier", "reported_value",
+                        "reported_lower_bound", "reported_upper_bound")
+            fields = [field for field in spec.all_fields
+                      if field not in appended and field != "range_midpoint_source_units"]
+            fields.extend(field for field in appended if field in spec.all_fields)
         if not fields:
             raise QueryCompileError("`fields` must name at least one column.")
         for f in fields:

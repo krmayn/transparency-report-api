@@ -5299,3 +5299,9 @@ def test_vlop_source_traceability_and_qualified_exports(tmp_path, monkeypatch):
     assert query("t10_amar", ["value"], service_name="Wikipedia", scope="AT") == [[3607000]]
     assert any(s["service"] == "App Store" and s["annex"] == 3 and s["imported_rows"]
                for s in quality["sources"])
+
+    export = client.post("/api/explore?format=csv", json={
+        "table": "t10_amar", "fields": ["value", "reported_value", "qualifier"],
+        "query": {"and": [{"operation": "EQ", "field_name": key, "field_values": [value]}
+                          for key, value in {"service_name": "Booking.com", "scope": "TOTAL"}.items()]}})
+    assert export.text.splitlines() == ["value,reported_value,qualifier", ",> 45,>"]
