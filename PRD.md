@@ -187,7 +187,7 @@ queued → running → done
 
 ### 5.1 SQLite Schema (Star Schema)
 
-The database is seeded from the aggregated [EU DSA VLOP transparency reports](https://transparency.dsa.ec.europa.eu/) (`vlop-dsa.json`) — content-moderation statistics for 25 designated VLOP/VLOSE services for H1 2026, following tables 3–11 of the DSA Implementing Regulation template.
+The database is seeded from the aggregated [EU DSA VLOP transparency reports](https://digital-strategy.ec.europa.eu/en/policies/dsa-brings-transparency) (`vlop-dsa.json`). It covers H1 2026 content moderation for 25 designated VLOPs and VLOSEs and Google's Multi-Services reporting unit, following tables 3–11 of the DSA Implementing Regulation template.
 
 **Shared dimension tables** (`id INTEGER PRIMARY KEY` = the row's position in the source lookup array):
 
