@@ -3105,9 +3105,8 @@ def _compute_gr_overview() -> dict[str, Any]:
             "country_count": country_count,
             "period_count": len(periods),
             "periods": periods,
-            # Provenance: the snapshot build date (shared with the DSA dataset) and
-            # the covered reporting window, so the dashboard can cite both.
-            "generated": _dataset_meta().get("generated"),
+            # Google removals has its own release cycle, independent of the DSA data.
+            "generated": "2026-12-22" if periods and periods[-1] == "January - June 2026" else None,
             "version": _dataset_version(),
             "coverage": (periods[0] + " – " + periods[-1]) if periods else None,
             "countries": countries,

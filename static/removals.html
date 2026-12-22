@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Google Removals — Transparency Report API</title>
-<meta name="description" content="Government requests to remove content from Google products — 178 countries, 30 reporting periods, 61 products, 22 reasons." />
+<meta name="description" content="Government requests to remove content from Google products — 182 reporting codes, 31 reporting periods, 60 named products, 22 reasons." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -693,22 +693,30 @@ display: flex; align-items: center; justify-content: space-between;
 <main id="main" tabindex="-1">
 
   <header>
-    <span class="badge">Google · 2011 – H2 2025</span>
+    <span class="badge">Google · 2011 – H1 2026</span>
     <h1>Government Requests to Remove Content</h1>
-    <p>Government requests to remove content from Google products, across 30 reporting periods, 178 countries, 61 products, and 22 stated reasons. Built around multi-period trends — every filter becomes a time series. Figures are Google’s own reporting; a “request” ranges from court orders to executive or police demands, and counts what was asked to be removed, not what was found unlawful.</p>
+    <p>Government requests to remove content from Google products, across 31 reporting periods, 182 reporting codes, 60 named products, and 22 stated reasons. Built around multi-period trends — every filter becomes a time series. Figures are Google’s own reporting; a “request” ranges from court orders to executive or police demands, and counts what was asked to be removed, not what was found unlawful.</p>
   </header>
 
   <!-- Headline stats -->
   <div class="stats" id="stats" aria-busy="true">
-    <div class="stat"><div class="num" id="stat-requests">—</div><div class="lbl">Request entries (a request naming several products or reasons counts once in each)</div></div>
+    <div class="stat"><div class="num" id="stat-requests">—</div><div class="lbl">Requests in the CSV</div></div>
     <div class="stat"><div class="num" id="stat-items">—</div><div class="lbl">Items targeted for removal</div></div>
-    <div class="stat"><div class="num" id="stat-countries">—</div><div class="lbl">Countries represented</div></div>
+    <div class="stat"><div class="num" id="stat-countries">—</div><div class="lbl">Reporting codes</div></div>
     <div class="stat"><div class="num" id="stat-periods">—</div><div class="lbl">Reporting periods</div></div>
   </div>
 
   <div class="error hidden" id="load-error" role="alert"></div>
 
   <div id="dashboard" class="hidden">
+
+    <section class="filters" aria-label="Latest release">
+      <div style="flex:1 1 320px;line-height:1.5">
+        <strong>January to June 2026 · Worldwide</strong>
+        <p style="margin:6px 0 0">Google received 47,696 requests naming 1,057,961 items. Compared with the previous six months, requests fell 9% while the number of items rose 34%.</p>
+      </div>
+      <button type="button" class="filter-reset" id="compare-latest">Compare the last two periods</button>
+    </section>
 
     <!-- Filters -->
     <div class="filters" role="region" aria-label="Dashboard filters">
@@ -834,7 +842,8 @@ display: flex; align-items: center; justify-content: space-between;
 </main>
 
 <footer>
-  <p>Source: <a href="https://transparencyreport.google.com/government-removals/overview" target="_blank" rel="noopener noreferrer">Google Transparency Report</a> — detailed government removal requests (2011–H2 2025). Data via <a href="/api">Transparency Report API</a> · <a href="/methodology">Methodology</a> · <a href="/api-key">API key</a> · <a href="/privacy">Privacy</a></p>
+  <p>Totals sum Google’s <a href="https://storage.googleapis.com/transparencyreport/report-downloads/government-removals_2026-1-1_2026-6-30_en_v1.zip">H1 2026 CSV release</a>. Across all periods, the file has six fewer requests and one more item than Google’s online totals. The latest period matches. Reporting codes include Europol, Interpol and an unassigned UK code. Blank product names appear as “Unspecified”.</p>
+  <p>Source: <a href="https://transparencyreport.google.com/government-removals/overview" target="_blank" rel="noopener noreferrer">Google Transparency Report</a> — detailed government removal requests (2011–H1 2026). Data via <a href="/api">Transparency Report API</a> · <a href="/methodology">Methodology</a> · <a href="/api-key">API key</a> · <a href="/privacy">Privacy</a></p>
   <p class="provenance" id="provenance" hidden><span class="prov-label">Snapshot:</span> <span id="prov-snap"></span> · <span class="prov-label">Cite as:</span> <span id="prov-cite"></span></p>
 </footer>
 
@@ -1379,6 +1388,14 @@ display: flex; align-items: center; justify-content: space-between;
           document.getElementById(id).value = '';
         });
         scheduleRefresh();
+      });
+
+      document.getElementById('compare-latest').addEventListener('click', function () {
+        document.getElementById('f-reset').click();
+        const from = document.getElementById('f-from');
+        from.value = Math.max(0, allPeriods.length - 2);
+        from.dispatchEvent(new Event('change'));
+        from.focus();
       });
 
       // Export the current records view as CSV (honours the active filters).

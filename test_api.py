@@ -2745,17 +2745,21 @@ class TestGRTable:
         assert d["total_requests"] >= 0
         assert d["total_items"] >= 0
 
-    def test_vendored_gr_dataset_spans_2011_to_2025(self):
+    def test_vendored_gr_dataset_spans_2011_to_h1_2026(self):
         # The shipped Google-removals snapshot (what the Docker image seeds from)
-        # must cover the full 2011–2025 range, not just the old 2019+ slice.
+        # must cover the full 2011–H1 2026 range, not just the old 2019+ slice.
         import json
         import pathlib
         data = json.loads(pathlib.Path(__file__).with_name("data")
                           .joinpath("google-government-removals.json").read_text())
         periods = data["periods"]
-        assert len(periods) == 30
+        assert len(periods) == 31
         assert periods[0] == "January - June 2011"
-        assert periods[-1] == "July - December 2025"
+        assert periods[-1] == "January - June 2026"
+        assert len(data["rows"]) == 30040
+        latest = [r for r in data["rows"] if r[0] == 30]
+        assert [sum(r[i] for r in latest) for i in (5, 6)] == [47696, 1057961]
+        assert [sum(r[i] for r in data["rows"]) for i in (5, 6)] == [652985, 8915956]
         # Row width matches the schema the seeder expects (5 dims + 8 measures).
         assert all(len(row) == 13 for row in data["rows"][:50])
 
