@@ -385,6 +385,14 @@ display: flex; align-items: center; justify-content: space-between;
       Korea — Network Act
     </a>
 
+    <a href="/brazil-eca" class="nav-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M8 1.7 2.7 3.6v4.2c0 3.2 2.5 5.2 5.3 6.5 2.8-1.3 5.3-3.3 5.3-6.5V3.6Z" stroke-linejoin="round"/>
+        <path d="m5.6 7.8 1.7 1.8 3.1-3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Brazil · ECA Digital
+    </a>
+
     <a href="/taiwan" class="nav-item">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
         <path d="M8 2.1 14.6 13.4H1.4L8 2.1z" stroke-linejoin="round"/>
@@ -649,7 +657,7 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Meta · Voluntary · Quarterly · 2017 – 2025</span>
+    <span class="badge">Meta · Voluntary · Quarterly · Since 2017</span>
     <h1>Meta — Community Standards Enforcement Report</h1>
     <p>Meta's flagship <strong>voluntary</strong> transparency report — how much violating content it actioned on <strong>Facebook</strong> and <strong>Instagram</strong> across ~16 policy areas, quarterly since 2017 Q4. Unlike the DSA or Türkiye Law 5651 reports, the CSER isn't filed under any single law; Meta publishes it of its own accord (now under the "Integrity Reports" umbrella). Headline metrics: <strong>prevalence</strong> (how often violating content is seen), <strong>content actioned</strong> and <strong>removed</strong>, the <strong>proactive rate</strong> (share caught before a user reported it), and <strong>appeals / restores</strong>. A tidy-long dataset: each row is one measured value identified by app × policy area × metric × quarter. Prevalence and rates are percentages (never summed); <code>Cross-Policy Data</code> is an across-policy aggregate, so it's excluded from the per-policy breakdowns below.</p>
   </header>
@@ -945,9 +953,9 @@ display: flex; align-items: center; justify-content: space-between;
   // Each is scoped to Facebook and one metric; SUM over (period, policy_area) is
   // a no-op pass-through since each combination is a single reported value.
   function PREV_Q() { return {"table":"cser_metrics","query":{"and":[{"operation":"EQ","field_name":"app","field_values":["Facebook"]},{"operation":"EQ","field_name":"metric","field_values":["Upperbound Prevalence"]}],"not":[{"operation":"EQ","field_name":"policy_area","field_values":["Cross-Policy Data"]}]},"group_by":["period","policy_area"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":600}; }
-  function ACT_Q() { return {"table":"cser_metrics","query":{"and":[{"operation":"EQ","field_name":"app","field_values":["Facebook"]},{"operation":"EQ","field_name":"metric","field_values":["Content Actioned"]}],"not":[{"operation":"EQ","field_name":"policy_area","field_values":["Cross-Policy Data"]}]},"group_by":["period","policy_area"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":600}; }
-  function PRO_Q() { return {"table":"cser_metrics","query":{"and":[{"operation":"EQ","field_name":"app","field_values":["Facebook"]},{"operation":"EQ","field_name":"metric","field_values":["Proactive rate"]}],"not":[{"operation":"EQ","field_name":"policy_area","field_values":["Cross-Policy Data"]}]},"group_by":["period","policy_area"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":600}; }
-  function PREVRANGE_Q() { return {"table":"cser_metrics","query":{"and":[{"operation":"EQ","field_name":"app","field_values":["Facebook"]},{"operation":"IN","field_name":"metric","field_values":["Lowerbound Prevalence","Upperbound Prevalence"]}],"not":[{"operation":"EQ","field_name":"policy_area","field_values":["Cross-Policy Data"]}]},"group_by":["period","policy_area","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":600}; }
+  function ACT_Q() { return {"table":"cser_metrics","query":{"and":[{"operation":"EQ","field_name":"app","field_values":["Facebook"]},{"operation":"EQ","field_name":"metric","field_values":["Content Actioned"]}],"not":[{"operation":"EQ","field_name":"policy_area","field_values":["Cross-Policy Data"]}]},"group_by":["period","policy_area"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"desc"}],"max_count":600}; }
+  function PRO_Q() { return {"table":"cser_metrics","query":{"and":[{"operation":"EQ","field_name":"app","field_values":["Facebook"]},{"operation":"EQ","field_name":"metric","field_values":["Proactive rate"]}],"not":[{"operation":"EQ","field_name":"policy_area","field_values":["Cross-Policy Data"]}]},"group_by":["period","policy_area"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"desc"}],"max_count":600}; }
+  function PREVRANGE_Q() { return {"table":"cser_metrics","query":{"and":[{"operation":"EQ","field_name":"app","field_values":["Facebook"]},{"operation":"IN","field_name":"metric","field_values":["Lowerbound Prevalence","Upperbound Prevalence"]}],"not":[{"operation":"EQ","field_name":"policy_area","field_values":["Cross-Policy Data"]}]},"group_by":["period","policy_area","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"desc"}],"max_count":600}; }
 
   // Given rows [period, policy_area, n], keep only the latest period and return
   // [{area, value}] sorted by value descending.

@@ -659,7 +659,7 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">TikTok · 반기별 · 2019 – 2025</span>
+    <span class="badge">TikTok · 반기별 · 2019년부터</span>
     <h1>TikTok에 대한 정부·법적 요청</h1>
     <p>TikTok의 정부·법적 요청 보고서로, 2019년 이후 반기별로 공개됩니다. DSA 콘텐츠 관리 수치와는 구분되는 계열입니다: 국가별 정부 콘텐츠 삭제 요청과 이용자 정보 요청, 그리고 지식재산권/저작권 삭제 요청(글로벌). tidy-long 데이터셋으로, 각 행은 dataset × 반기 × 국가 × 지표로 식별되는 하나의 측정값입니다. 비율과 백분율은 1을 기준으로 한 소수(합산 금지)이며, 국가별 행 옆에 글로벌 <code>All</code> 행이 있습니다. 이 페이지의 모든 뷰는 단일 dataset과 지표를 고정합니다.</p>
   </header>
@@ -669,11 +669,12 @@ display: flex; align-items: center; justify-content: space-between;
   <section class="data-section" aria-label="Charts">
     <h2>추이</h2>
     <p class="sub">보고된 수치의 대화형 보기. 각 차트에는 스크린 리더용 텍스트 대안이 있습니다.</p>
+    <p class="sub"><strong>TikTok의 2026년 상반기 콘텐츠 삭제 및 이용자 정보 요청 합계에는 이전 기간에 포함됐던 미국의 요청이 빠져 있습니다.</strong></p>
     <div class="chart-grid">
 
       <div class="chart-card wide">
-        <h3>전 세계 정부 콘텐츠 삭제 요청</h3>
-        <p class="chart-sub">반기별 정부 콘텐츠 삭제 요청(모든 국가 합계).</p>
+        <h3>정부 콘텐츠 삭제 요청</h3>
+        <p class="chart-sub">반기별 정부 콘텐츠 삭제 요청(집계 대상 국가 합계).</p>
         <div class="chart-loading" id="req-loading">불러오는 중…</div>
         <canvas id="chart-req" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-req-table" class="sr-only"></div>
@@ -689,7 +690,7 @@ display: flex; align-items: center; justify-content: space-between;
 
       <div class="chart-card">
         <h3>유형별 이용자 정보 요청</h3>
-        <p class="chart-sub">반기별 정부 이용자 정보 요청(요청 유형별, 전 세계).</p>
+        <p class="chart-sub">반기별 정부 이용자 정보 요청(요청 유형별).</p>
         <div class="chart-loading" id="rem-loading">불러오는 중…</div>
         <canvas id="chart-rem" height="220" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-rem-table" class="sr-only"></div>
@@ -718,7 +719,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── 대상 계정 수 ───────────────────────────────────────── -->
   <section class="data-section">
     <h2>이용자 정보 요청 추이</h2>
-    <p class="sub">반기별 정부의 이용자 정보 요청 총수(모든 국가 합산. 법적 + 긴급 + 보전 요청). 보전 요청은 2022년 상반기부터만 보고되므로 2021 → 2022 증가분의 일부는 범위 확대이지 성장이 아닙니다.</p>
+    <p class="sub">반기별 정부의 이용자 정보 요청 총수(집계 대상 국가 합산. 법적 + 긴급 + 보전 요청). 보전 요청은 2022년 상반기부터만 보고되므로 2021 → 2022 증가분의 일부는 범위 확대이지 성장이 아닙니다.</p>
     <div class="results" id="infoBy기간" aria-busy="true">
       <div class="results-loading">불러오는 중…</div>
     </div>

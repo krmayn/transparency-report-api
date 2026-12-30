@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh public transparency reports and publish validated additions
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/transparency-refresh/api
+ExecStart=%h/.local/share/transparency-refresh/venv/bin/python scripts/pull_reports.py --data-repo %h/.local/share/transparency-refresh/sources --state %h/.local/share/transparency-refresh/state --production %h/transparency-report-api
+TimeoutStartSec=3h
+Environment=PYTHONUNBUFFERED=1 TZ=UTC
+Nice=10

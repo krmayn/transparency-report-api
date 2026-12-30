@@ -659,7 +659,7 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">LinkedIn · Semestrale · 2015 – 2025</span>
+    <span class="badge">LinkedIn · Semestrale · Dal 2015</span>
     <h1>Richieste governative a LinkedIn</h1>
     <p>Le richieste governative dichiarate da LinkedIn, semestrali: richieste di dati dei membri per paese (richieste, account interessati, quota divulgata), la ripartizione delle procedure legali USA (con cifre di sicurezza nazionale pubblicate solo come <strong>intervalli</strong>) e le richieste governative di rimozione di contenuti. Un set di dati tidy-long: ogni riga è un valore misurato identificato da dataset × semestre × paese × metrica. Le percentuali non vanno mai sommate e gli intervalli non sono additivi; ogni vista di questa pagina fissa un singolo dataset e una metrica.</p>
   </header>
@@ -669,6 +669,7 @@ display: flex; align-items: center; justify-content: space-between;
   <section class="data-section" aria-label="Charts">
     <h2>Tendenze</h2>
     <p class="sub">Viste interattive delle cifre dichiarate. Ogni grafico ha un'alternativa testuale per gli screen reader.</p>
+    <p class="sub" id="period-note" hidden>Per il primo semestre 2026 sono disponibili solo le richieste di dati degli iscritti. Le tabelle di LinkedIn sugli Stati Uniti e sulle rimozioni indicano anni discordanti.</p>
     <div class="chart-grid">
 
       <div class="chart-card wide">
@@ -964,6 +965,11 @@ display: flex; align-items: center; justify-content: space-between;
   function USA_Q() { return {"table":"linkedin_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["us_breakdown"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
 
   function renderCharts(req, cty, rem, usa) {
+    function h1(row) { return row[0] === '2026-H1'; }
+    document.getElementById('period-note').hidden = !(
+      req.rows.some(h1) && rem.rows.length && usa.rows.length &&
+      !rem.rows.some(h1) && !usa.rows.some(h1)
+    );
     if (!req.rows.length) { emptyChart('req-loading'); } else {
       srTable('chart-req-table', ["Semestre", "Richieste"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));

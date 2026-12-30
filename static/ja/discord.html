@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Discord 透明性レポート — Transparency Report API</title>
-<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country, quarterly since 2022." />
+<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country since 2022." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Discord · 四半期／半期 · 2022 – 2024</span>
+    <span class="badge">Discord · 報告期間は不定 · 2022年以降</span>
     <h1>Discord 透明性レポート</h1>
-    <p>Discord の透明性レポート（期間ごと。2023 年まで四半期、2024 年から半期）：信頼と安全の措置 — ポリシーカテゴリ別に対応したアカウント・サーバー・メンバー、無効化アカウント、削除サーバー、異議申立 — および国別の政府・法的要請（米国の法的手続き、国際要請、保全・緊急要請）。tidy-long のデータセットで、各行はセクション × 期間 × カテゴリ × メトリクスで識別される 1 つの測定値です。セクション名は期間によって変わり、異議・通報の率は割合です。このページの各ビューは単一のセクションとメトリクスを固定しています。</p>
+    <p>Discord の透明性レポート：信頼と安全の措置 — ポリシーカテゴリ別に対応したアカウント・サーバー・メンバー、無効化アカウント、削除サーバー、異議申立 — および国別の政府・法的要請（米国の法的手続き、国際要請、保全・緊急要請）。tidy-long のデータセットで、各行はセクション × 期間 × カテゴリ × メトリクスで識別される 1 つの測定値です。セクション名は期間によって変わり、異議・通報の率は割合です。このページの各ビューは単一のセクションとメトリクスを固定しています。</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -673,7 +673,7 @@ display: flex; align-items: center; justify-content: space-between;
 
       <div class="chart-card wide">
         <h3>無効化アカウントの推移</h3>
-        <p class="chart-sub">ポリシー違反により無効化されたアカウント数（報告期間ごと）。Discord は 2024 年に四半期報告から半期報告へ移行したため、2 つの系列は長さの異なる期間を対象としており、直接比較できません。2022 年第 4 四半期は報告されていません。</p>
+        <p class="chart-sub">無効化されたアカウント数を四半期、半期、2025年3月から2026年3月までの期間に分けて表示します。長さが同じ期間どうしで比較してください。2022年第4四半期は未報告です。</p>
         <div class="chart-loading" id="req-loading">読み込み中…</div>
         <canvas id="chart-req" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-req-table" class="sr-only"></div>
@@ -965,17 +965,17 @@ display: flex; align-items: center; justify-content: space-between;
 
   function renderCharts(req, cty, rem, usa) {
     if (!req.rows.length) { emptyChart('req-loading'); } else {
-      // Quarterly (2022–2023) and half-yearly (2024+) periods cover different
-      // spans — one continuous line would read the grain change as a trend
-      // (a half-year of volume looks like a jump vs a quarter). Split them
-      // into two labelled series instead.
+      // Keep windows of unequal length in separate series.
       var labels = req.rows.map(function (r) { return r[0]; });
-      var isH = function (pd) { return pd.indexOf('-H') >= 0; };
+      function series(pattern) {
+        return req.rows.map(function (r) { return pattern.test(r[0]) ? r[1] : null; });
+      }
       srTable('chart-req-table', ["期間", "無効化されたアカウント"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));
       linesChart('chart-req', 'req-loading', 'chart-req-table', labels, [
-        { label: "四半期ごと（2022–2023）", data: req.rows.map(function (r) { return isH(r[0]) ? null : r[1]; }) },
-        { label: "半期ごと（2024 年以降）", data: req.rows.map(function (r) { return isH(r[0]) ? r[1] : null; }) },
+        { label: "四半期", data: series(/-Q[1-4]$/) },
+        { label: "半期", data: series(/-H[12]$/) },
+        { label: "その他の期間", data: series(/\//) },
       ]);
     }
     if (!cty.rows.length) { emptyChart('cty-loading'); } else {

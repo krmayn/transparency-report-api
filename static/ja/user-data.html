@@ -659,7 +659,7 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Google · 半期ごと · 2009 – 2025</span>
+    <span class="badge">Google · 半期ごと · 2009年以降</span>
     <h1>Google ユーザーデータ要請</h1>
     <p>Google's reported government requests for user information, from the Transparency Report bulk export: requests, accounts and the share of requests where some data was disclosed, per country × legal process, plus the diplomatic/MLAT slice, Enterprise Cloud (GCP and Google Workspace) requests, and the US national-security figures (FISA and National Security Letters), which are reportable only as <strong>banded ranges</strong>. A tidy-long dataset: each row is one measured value identified by dataset × half-year × country × legal process × metric. Ranges are not additive and percentages must never be summed — and 2012 H2 – 2014 H1 report an 'All' aggregate alongside the per-process split — 以下のグラフはビューごとに正しい粒度を選択しています（2 つの粒度は重複しないため、全体の合計は両方を合算します）。</p>
   </header>
@@ -672,8 +672,8 @@ display: flex; align-items: center; justify-content: space-between;
     <div class="chart-grid">
 
       <div class="chart-card wide">
-        <h3>ユーザーデータ要請の全世界推移</h3>
-        <p class="chart-sub">半期ごとの全世界での受領リクエスト数。Google は初期の期間を 'All'（全法的手続き）の集計として、以降の期間を法的手続き別の内訳として報告しています。同じ国・期間で 2 つの粒度が重なることはないため、その合計が正確な世界全体の総数になります。</p>
+        <h3>世界のユーザーデータ開示要請</h3>
+        <p class="chart-sub">2009年下半期以降の半期別の開示要請数です。データ保全要請はこのグラフから除外し、国別と法的手続き別のグラフには含めています。国と法的手続き別の記録数が直前の表示期間の半分未満の期間は除きます。 <span id="partial-uk" hidden>2026年上半期は現時点で英国の CLOUD Act - IPA CDRs に基づく65件のみです。APIから取得できます。</span></p>
         <div class="chart-loading" id="req-loading">読み込み中…</div>
         <canvas id="chart-req" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-req-table" class="sr-only"></div>
@@ -957,24 +957,34 @@ display: flex; align-items: center; justify-content: space-between;
 
   // Chart queries. Filter values are dataset codes, so the localization
   // generator's prose find/replace can never rewrite them.
-  // The 'All' legal-process grain and the per-process split are DISJOINT
-  // complements: no (country, period) carries both (during 2012 H2 – 2014 H1
-  // only the US is split; every other country files only 'All'). So the true
-  // global total is the unfiltered sum across both grains — filtering either
-  // grain out drops real volume.
-  function REQ_TOTAL_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["global"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
+  // Older All-process rows and process-level rows cover disjoint filings.
+  // Only the global disclosure trend excludes separately reported preservation requests.
+  function REQ_TOTAL_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["global"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}],"not":[{"operation":"EQ","field_name":"legal_process","field_values":["Preservation Requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"},{"function":"COUNT","field_name":"value_low","alias":"entries"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
   function CTY_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["global"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["country"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"n","order":"desc"}],"max_count":10}; }
   function PRC_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["global"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}],"not":[{"operation":"EQ","field_name":"legal_process","field_values":["All"]}]},"group_by":["legal_process"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"n","order":"desc"}],"max_count":15}; }
   function NSL_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["us_nsl"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"lo"},{"function":"SUM","field_name":"value_high","alias":"hi"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
 
-  function renderCharts(req合計, cty, prc, nsl) {
-    if (!req合計.rows.length) { emptyChart('req-loading'); } else {
+  function renderCharts(reqTotal, cty, prc, nsl) {
+    // Google sometimes publishes a single legal process before the broader release.
+    // Count country/process entries, not requests, so real volume drops stay visible.
+    var previousEntries = 0;
+    reqTotal.rows = reqTotal.rows.filter(function (row) {
+      if (row[2] < previousEntries / 2) {
+        if (row[0] === '2026-H1' && row[1] === 65 && row[2] === 1) {
+          document.getElementById('partial-uk').hidden = false;
+        }
+        return false;
+      }
+      previousEntries = row[2];
+      return true;
+    });
+    if (!reqTotal.rows.length) { emptyChart('req-loading'); } else {
       var lbl = "受領したリクエスト";
       srTable('chart-req-table', ["半期", lbl],
-        req合計.rows.map(function (r) { return [r[0], fmt(r[1])]; }));
+        reqTotal.rows.map(function (r) { return [r[0], fmt(r[1])]; }));
       linesChart('chart-req', 'req-loading', 'chart-req-table',
-        req合計.rows.map(function (r) { return r[0]; }), [
-          { label: lbl, data: req合計.rows.map(function (r) { return r[1]; }) },
+        reqTotal.rows.map(function (r) { return r[0]; }), [
+          { label: lbl, data: reqTotal.rows.map(function (r) { return r[1]; }) },
         ]);
     }
     if (!cty.rows.length) { emptyChart('cty-loading'); } else {

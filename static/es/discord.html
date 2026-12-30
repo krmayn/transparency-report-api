@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Informes de transparencia de Discord — Transparency Report API</title>
-<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country, quarterly since 2022." />
+<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country since 2022." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Discord · Trimestral / Semestral · 2022 – 2024</span>
+    <span class="badge">Discord · Períodos variables · Desde 2022</span>
     <h1>Informes de transparencia de Discord</h1>
-    <p>Los informes de transparencia de Discord, por período (trimestrales hasta 2023, semestrales desde 2024): medidas de Confianza y Seguridad —cuentas, servidores y miembros sancionados por categoría de política, cuentas deshabilitadas, servidores eliminados, apelaciones— y solicitudes gubernamentales/legales (procesos legales de EE. UU., solicitudes internacionales, de conservación y de emergencia) por país. Un conjunto de datos tidy-long: cada fila es un valor medido identificado por sección × período × categoría × métrica. Las etiquetas de sección cambian entre períodos y las tasas de apelaciones/informes son porcentajes; cada vista de esta página fija una única sección y métrica.</p>
+    <p>Los informes de transparencia de Discord, por período: medidas de Confianza y Seguridad —cuentas, servidores y miembros sancionados por categoría de política, cuentas deshabilitadas, servidores eliminados, apelaciones— y solicitudes gubernamentales/legales (procesos legales de EE. UU., solicitudes internacionales, de conservación y de emergencia) por país. Un conjunto de datos tidy-long: cada fila es un valor medido identificado por sección × período × categoría × métrica. Las etiquetas de sección cambian entre períodos y las tasas de apelaciones/informes son porcentajes; cada vista de esta página fija una única sección y métrica.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -673,7 +673,7 @@ display: flex; align-items: center; justify-content: space-between;
 
       <div class="chart-card wide">
         <h3>Cuentas deshabilitadas a lo largo del tiempo</h3>
-        <p class="chart-sub">Cuentas inhabilitadas por infracciones de las políticas, por periodo de informe. Discord pasó de informes trimestrales a semestrales en 2024, así que las dos series cubren ventanas de distinta duración y no son directamente comparables; el 4.º trimestre de 2022 no se informó.</p>
+        <p class="chart-sub">Discord informa de las cuentas inhabilitadas por trimestre, por semestre y de marzo de 2025 a marzo de 2026. Compare solo períodos de igual duración. Faltan datos del cuarto trimestre de 2022.</p>
         <div class="chart-loading" id="req-loading">Cargando…</div>
         <canvas id="chart-req" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-req-table" class="sr-only"></div>
@@ -965,17 +965,17 @@ display: flex; align-items: center; justify-content: space-between;
 
   function renderCharts(req, cty, rem, usa) {
     if (!req.rows.length) { emptyChart('req-loading'); } else {
-      // Quarterly (2022–2023) and half-yearly (2024+) periods cover different
-      // spans — one continuous line would read the grain change as a trend
-      // (a half-year of volume looks like a jump vs a quarter). Split them
-      // into two labelled series instead.
+      // Keep windows of unequal length in separate series.
       var labels = req.rows.map(function (r) { return r[0]; });
-      var isH = function (pd) { return pd.indexOf('-H') >= 0; };
+      function series(pattern) {
+        return req.rows.map(function (r) { return pattern.test(r[0]) ? r[1] : null; });
+      }
       srTable('chart-req-table', ["Períodoo", "Cuentas inhabilitadas"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));
       linesChart('chart-req', 'req-loading', 'chart-req-table', labels, [
-        { label: "Por trimestre (2022–2023)", data: req.rows.map(function (r) { return isH(r[0]) ? null : r[1]; }) },
-        { label: "Por semestre (2024+)", data: req.rows.map(function (r) { return isH(r[0]) ? r[1] : null; }) },
+        { label: "Trimestre", data: series(/-Q[1-4]$/) },
+        { label: "Semestre", data: series(/-H[12]$/) },
+        { label: "Otro período", data: series(/\//) },
       ]);
     }
     if (!cty.rows.length) { emptyChart('cty-loading'); } else {

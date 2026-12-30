@@ -1,0 +1,6 @@
+# Collector dependencies only. The deployed API reads vendored snapshots.
+openpyxl>=3.1,<4
+pandas>=2.2,<4
+pdfplumber>=0.11,<0.12
+pyarrow>=17
+pymupdf>=1.24,<2

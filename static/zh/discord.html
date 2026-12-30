@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Discord 透明度报告 — Transparency Report API</title>
-<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country, quarterly since 2022." />
+<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country since 2022." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Discord · 每季度／每半年 · 2022 – 2024</span>
+    <span class="badge">Discord · 报告期不一 · 2022 年起</span>
     <h1>Discord 透明度报告</h1>
-    <p>Discord 的透明度报告，按报告期（2023 年前每季度，2024 年起每半年）：信任与安全处置——按政策类别处置的账号、服务器和成员，停用的账号，移除的服务器，申诉——以及按国家/地区划分的政府/法律请求（美国法律程序、国际请求、保全与紧急请求）。这是一个 tidy-long 数据集：每行是由 章节 × 报告期 × 类别 × 指标 标识的一个测量值。章节标签在不同报告期会变化，申诉/举报率是百分比；本页每个视图都固定单一章节和指标。</p>
+    <p>Discord 的透明度报告，按报告期：信任与安全处置——按政策类别处置的账号、服务器和成员，停用的账号，移除的服务器，申诉——以及按国家/地区划分的政府/法律请求（美国法律程序、国际请求、保全与紧急请求）。这是一个 tidy-long 数据集：每行是由 章节 × 报告期 × 类别 × 指标 标识的一个测量值。章节标签在不同报告期会变化，申诉/举报率是百分比；本页每个视图都固定单一章节和指标。</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -673,7 +673,7 @@ display: flex; align-items: center; justify-content: space-between;
 
       <div class="chart-card wide">
         <h3>停用账号随时间变化</h3>
-        <p class="chart-sub">因违反政策而被停用的账户数（按报告期间）。Discord 于 2024 年从季度报告改为半年报告，因此两个序列覆盖的时间窗长度不同，不能直接比较；2022 年第四季度未报告。</p>
+        <p class="chart-sub">按季度、半年及2025年3月至2026年3月的单独报告期展示停用账号数。请仅比较时长相同的报告期。2022年第四季度未提供数据。</p>
         <div class="chart-loading" id="req-loading">加载中…</div>
         <canvas id="chart-req" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-req-table" class="sr-only"></div>
@@ -965,17 +965,17 @@ display: flex; align-items: center; justify-content: space-between;
 
   function renderCharts(req, cty, rem, usa) {
     if (!req.rows.length) { emptyChart('req-loading'); } else {
-      // Quarterly (2022–2023) and half-yearly (2024+) periods cover different
-      // spans — one continuous line would read the grain change as a trend
-      // (a half-year of volume looks like a jump vs a quarter). Split them
-      // into two labelled series instead.
+      // Keep windows of unequal length in separate series.
       var labels = req.rows.map(function (r) { return r[0]; });
-      var isH = function (pd) { return pd.indexOf('-H') >= 0; };
+      function series(pattern) {
+        return req.rows.map(function (r) { return pattern.test(r[0]) ? r[1] : null; });
+      }
       srTable('chart-req-table', ["期间", "被停用的账户"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));
       linesChart('chart-req', 'req-loading', 'chart-req-table', labels, [
-        { label: "每季度（2022–2023）", data: req.rows.map(function (r) { return isH(r[0]) ? null : r[1]; }) },
-        { label: "每半年（2024 年起）", data: req.rows.map(function (r) { return isH(r[0]) ? r[1] : null; }) },
+        { label: "季度", data: series(/-Q[1-4]$/) },
+        { label: "半年", data: series(/-H[12]$/) },
+        { label: "其他期间", data: series(/\//) },
       ]);
     }
     if (!cty.rows.length) { emptyChart('cty-loading'); } else {

@@ -1803,6 +1803,11 @@ PAGES["de"]["privacy.html"] = [
 ]
 
 
+# JSON filters use the publisher's exact labels. A chart label can be
+# translated, but the same text in field_values must reach the API verbatim.
+FILTER_VALUES_RE = re.compile(r'"field_values"\s*:\s*\[(?:[^"\]\\]|"(?:\\.|[^"\\])*")*\]')
+
+
 def localize(text: str, locale: str, page: str) -> str:
     # 1. stash the switcher so translation / link-rewriting never touch it
     m = SWITCHER_RE.search(text)
@@ -1812,6 +1817,18 @@ def localize(text: str, locale: str, page: str) -> str:
     text = text[:m.start()] + PLACEHOLDER + text[m.end():]
 
     if locale != "en":
+        protected: list[str] = []
+
+        def stash(value: str) -> str:
+            protected.append(value)
+            return f"@@LITERAL_{len(protected) - 1}@@"
+
+        text = FILTER_VALUES_RE.sub(lambda match: stash(match.group()), text)
+        # Keep complete report translations out of subsequent word-level
+        # replacements (for example Total → Totale must not produce Totalee).
+        for english, translations in _REPORT_REFRESH.get(page, {}).items():
+            text = text.replace(english, stash(translations[locale]))
+
         # Page-specific strings first, then the shared chrome. The per-page
         # entries are longer, more-specific sentences that often *contain* a
         # chrome phrase (e.g. "Researcher Portal", "Privacy Policy"); running the
@@ -1824,6 +1841,7 @@ def localize(text: str, locale: str, page: str) -> str:
             text = text.replace(old, new)
         for old, new in COMMON[locale]:
             text = text.replace(old, new)
+        text = re.sub(r"@@LITERAL_(\d+)@@", lambda m: protected[int(m[1])], text)
         text = prefix_links(text, locale)
         text = text.replace('<html lang="en">', f'<html lang="{locale}">')
 
@@ -14615,6 +14633,333 @@ PAGES['it']["index.html"] += [('Source editions, checksums and data quality by t
 PAGES['ja']["index.html"] += [('Source editions, checksums and data quality by table', '表ごとの出典、チェックサム、データ品質'), ('Qualified EU audience figures, in the publisher’s units: ', '提供者が公表した単位でのEU利用者数の範囲または限界値：'), ('. Bars show exact figures.', '。棒グラフは確定値を示します。')]
 PAGES['ko']["index.html"] += [('Source editions, checksums and data quality by table', '표별 출처, 체크섬 및 데이터 품질'), ('Qualified EU audience figures, in the publisher’s units: ', '제공자가 보고한 단위의 EU 이용자 수 범위 또는 한계값: '), ('. Bars show exact figures.', '. 막대는 정확한 수치를 표시합니다.')]
 PAGES['zh']["index.html"] += [('Source editions, checksums and data quality by table', '各表来源、校验和与数据质量'), ('Qualified EU audience figures, in the publisher’s units: ', '按提供方披露的单位列出的欧盟受众范围或界限：'), ('. Bars show exact figures.', '。柱状图显示确切数值。')]
+
+# Report coverage, source caveats and dashboard labels.
+# Brazil's standalone dashboard uses its canonical, unprefixed URL.
+_REPORT_REFRESH = {
+    "mandates.html": {
+        "Semiannual · 1 Mar / 1 Sep": {
+            "es": "Semestral · 1 de marzo / 1 de septiembre",
+            "fr": "Semestriel · 1er mars / 1er septembre",
+            "de": "Halbjährlich · 1. März / 1. September",
+            "it": "Semestrale · 1 marzo / 1 settembre",
+            "ja": "半期ごと · 3月1日 / 9月1日",
+            "zh": "每半年 · 3月1日 / 9月1日",
+            "ko": "반기별 · 3월 1일 / 9월 1일"
+        }
+    },
+    "home.html": {
+        "<p>Find original filings on child safety, complaints and moderation actions, with data from Brazil’s ANPD.</p>": {
+            "es": "<p>Consulta los informes sobre protección de menores, denuncias y moderación con datos de la ANPD de Brasil.</p>",
+            "fr": "<p>Consultez les rapports sur la protection des mineurs, les signalements et la modération avec les données de l’ANPD du Brésil.</p>",
+            "de": "<p>Berichte über den Schutz Minderjähriger, Beschwerden und Moderation mit Daten der brasilianischen ANPD.</p>",
+            "it": "<p>Rapporti sulla tutela dei minori, le segnalazioni e la moderazione con i dati dell’ANPD brasiliana.</p>",
+            "ja": "<p>ブラジルのデータ保護当局（ANPD）が公開した、子どもの安全、通報、モデレーションに関する報告書とデータ。</p>",
+            "zh": "<p>查看巴西国家数据保护局（ANPD）公布的未成年人保护、举报和内容审核报告及数据。</p>",
+            "ko": "<p>브라질 ANPD가 공개한 아동 안전, 신고 및 콘텐츠 관리 관련 보고서와 통계입니다.</p>"
+        }
+    },
+    "snap.html": {
+        "<span class=\"badge\">Snap · Half-yearly · Since 2024</span>": {
+            "es": "<span class=\"badge\">Snap · Semestral · Desde 2024</span>",
+            "fr": "<span class=\"badge\">Snap · Semestriel · Depuis 2024</span>",
+            "de": "<span class=\"badge\">Snap · Halbjährlich · Seit 2024</span>",
+            "it": "<span class=\"badge\">Snap · Semestrale · Dal 2024</span>",
+            "ja": "<span class=\"badge\">Snap · 半期ごと · 2024年以降</span>",
+            "zh": "<span class=\"badge\">Snap · 半年度 · 2024 年起</span>",
+            "ko": "<span class=\"badge\">Snap · 반기별 · 2024년부터</span>"
+        },
+        "<p class=\"chart-sub\">Worldwide enforcement actions by violation category across all reported periods.</p>": {
+            "es": "<p class=\"chart-sub\">Medidas adoptadas en todo el mundo por categoría de infracción en todos los períodos publicados.</p>",
+            "fr": "<p class=\"chart-sub\">Mesures prises dans le monde par catégorie d’infraction, toutes périodes publiées confondues.</p>",
+            "de": "<p class=\"chart-sub\">Weltweite Maßnahmen nach Verstoßkategorie über alle Berichtszeiträume hinweg.</p>",
+            "it": "<p class=\"chart-sub\">Totale mondiale degli interventi per categoria di violazione in tutti i periodi pubblicati.</p>",
+            "ja": "<p class=\"chart-sub\">全報告期間を通算した世界全体の違反カテゴリ別の措置件数です。</p>",
+            "zh": "<p class=\"chart-sub\">全球各类违规处置次数，合并所有已公布的报告期。</p>",
+            "ko": "<p class=\"chart-sub\">전체 보고 기간을 합산한 위반 유형별 전 세계 조치 건수입니다.</p>"
+        }
+    },
+    "korea.html": {
+        "<span class=\"badge\">South Korea · Half-yearly · Since 2012</span>": {
+            "es": "<span class=\"badge\">Corea del Sur · Semestral · Desde 2012</span>",
+            "fr": "<span class=\"badge\">Corée du Sud · Semestriel · Depuis 2012</span>",
+            "de": "<span class=\"badge\">Südkorea · Halbjährlich · Seit 2012</span>",
+            "it": "<span class=\"badge\">Corea del Sud · Semestrale · Dal 2012</span>",
+            "ja": "<span class=\"badge\">韓国 · 半期ごと · 2012年以降</span>",
+            "zh": "<span class=\"badge\">韩国 · 半年度 · 2012 年起</span>",
+            "ko": "<span class=\"badge\">대한민국 · 반기별 · 2012년부터</span>"
+        }
+    },
+    "taiwan.html": {
+        "<span class=\"badge\">Taiwan · Monthly police data · Annual filings</span>": {
+            "es": "<span class=\"badge\">Taiwán · Datos policiales mensuales · Informes anuales</span>",
+            "fr": "<span class=\"badge\">Taïwan · Données policières mensuelles · Rapports annuels</span>",
+            "de": "<span class=\"badge\">Taiwan · Monatliche Polizeidaten · Jahresberichte</span>",
+            "it": "<span class=\"badge\">Taiwan · Dati mensili della polizia · Relazioni annuali</span>",
+            "ja": "<span class=\"badge\">台湾 · 警察統計は月次 · 事業者報告は年次</span>",
+            "zh": "<span class=\"badge\">台湾 · 警方月度数据 · 平台年度报告</span>",
+            "ko": "<span class=\"badge\">대만 · 경찰 월별 통계 · 플랫폼 연례 보고서</span>"
+        },
+        "<p>Enforcement data published under Taiwan's Fraud Crime Hazard Prevention Act (詐欺犯罪危害防制條例): the National Police Agency's registry of fraud websites whose DNS resolution was suspended under Article 42, aggregated to blocked-site counts per month × official site category (網站性質 — labels kept in the original Chinese). Google, LINE and TikTok also disclose how they respond to fraud reports under the Act.</p>": {
+            "es": "<p>Datos de aplicación publicados conforme a la Ley de Prevención de Daños por Delitos de Fraude de Taiwán (詐欺犯罪危害防制條例): el registro de la Agencia Nacional de Policía de sitios web fraudulentos cuya resolución DNS fue suspendida en virtud del artículo 42, agregado a recuentos de sitios bloqueados por mes × categoría oficial del sitio (網站性質 — etiquetas conservadas en el chino original). El conjunto de datos está indexado por publicador: los informes de transparencia antifraude obligatorios de las plataformas designadas (Google, LINE, TikTok — el de Meta aún no está disponible) figuran ahora junto al flujo policial más abajo.</p>",
+            "fr": "<p>Données d'application publiées en vertu de la loi taïwanaise de prévention des préjudices liés aux crimes de fraude (詐欺犯罪危害防制條例) : le registre de l'Agence nationale de police des sites web frauduleux dont la résolution DNS a été suspendue au titre de l'article 42, agrégé en nombres de sites bloqués par mois × catégorie officielle du site (網站性質 — libellés conservés en chinois d'origine). Le jeu de données est indexé par éditeur : les rapports de transparence antifraude obligatoires des plateformes désignées (Google, LINE, TikTok — celui de Meta n'est pas encore récupérable) figurent désormais aux côtés du flux policier ci-dessous.</p>",
+            "de": "<p>Vollzugsdaten, veröffentlicht nach Taiwans Gesetz zur Verhütung von Schäden durch Betrugsdelikte (詐欺犯罪危害防制條例): das Register der Nationalen Polizeibehörde über Betrugswebsites, deren DNS-Auflösung nach Artikel 42 ausgesetzt wurde, aggregiert zu Zählungen gesperrter Sites pro Monat × offizieller Site-Kategorie (網站性質 — Bezeichnungen im chinesischen Original belassen). Der Datensatz ist nach Herausgeber indiziert: Die gesetzlichen Anti-Betrugs-Transparenzberichte der benannten Plattformen (Google, LINE, TikTok — Metas Bericht ist noch nicht abrufbar) erscheinen nun unten neben dem Polizei-Datenstrom.</p>",
+            "it": "<p>Dati di applicazione pubblicati ai sensi della legge taiwanese sulla prevenzione dei danni da reati di frode (詐欺犯罪危害防制條例): il registro dell'Agenzia nazionale di polizia dei siti web fraudolenti la cui risoluzione DNS è stata sospesa ai sensi dell'articolo 42, aggregato in conteggi di siti bloccati per mese × categoria ufficiale del sito (網站性質 — etichette mantenute nel cinese originale). Il set di dati è indicizzato per editore: i report di trasparenza antifrode obbligatori delle piattaforme designate (Google, LINE, TikTok — quello di Meta non è ancora recuperabile) compaiono ora accanto al flusso di polizia qui sotto.</p>",
+            "ja": "<p>台湾の詐欺犯罪危害防制條例に基づき公表される執行データ：第42条に基づき DNS 解決が停止された詐欺サイトに関する国家警察庁（NPA）の登録簿を、月 × 公式サイトカテゴリ（網站性質 — ラベルは中国語原文のまま）ごとのブロック件数に集計したものです。データセットは公表主体で索引付けされており、指定プラットフォーム（Google、LINE、TikTok — Meta のレポートは未取得）の法定詐欺防止透明性レポートが、下記の警察データとともに掲載されています。</p>",
+            "zh": "<p>依据台湾《诈欺犯罪危害防制条例》发布的执法数据：警政署依第42条暂停 DNS 解析的诈骗网站登记册，汇总为按月份 × 官方网站类别（網站性質——标签保留繁体原文）的封锁网站计数。数据集按发布者索引：指定平台（Google、LINE、TikTok——Meta 的报告尚无法获取）的法定反诈骗透明度报告现已与下方的警政数据并列收录。</p>",
+            "ko": "<p>대만 사기범죄피해방지조례(詐欺犯罪危害防制條例)에 따라 공개되는 집행 데이터: 제42조에 따라 DNS 확인이 중단된 사기 웹사이트에 대한 경찰청(NPA) 등록부를 월 × 공식 사이트 카테고리(網站性質 — 라벨은 중국어 원문 유지)별 차단 사이트 수로 집계한 것입니다. 데이터셋은 발행 주체로 색인되어 있으며, 지정 플랫폼(Google, LINE, TikTok — Meta 보고서는 아직 확보되지 않음)의 법정 사기방지 투명성 보고서가 아래의 경찰 데이터와 함께 수록되어 있습니다.</p>"
+        },
+        "<p class=\"sub\">Each platform lists government notifications and actions on ads, URLs and accounts. The newest period appears first for each platform. Check the dates before comparing figures across platforms.</p>": {
+            "es": "<p class=\"sub\">Los informes de transparencia antifraude de las plataformas publicitarias designadas conforme a la ley: notificaciones gubernamentales recibidas y anuncios, URL y cuentas objeto de medidas. Cada plataforma informa sobre su propio periodo de cobertura, por lo que las cifras no son comparables entre plataformas.</p>",
+            "fr": "<p class=\"sub\">Les rapports de transparence antifraude des plateformes publicitaires désignées au titre de la loi : notifications gouvernementales reçues et publicités, URL et comptes traités. Chaque plateforme couvre sa propre période, les chiffres ne sont donc pas comparables entre plateformes.</p>",
+            "de": "<p class=\"sub\">Die Anti-Betrugs-Transparenzberichte der benannten Werbeplattformen nach dem Gesetz: eingegangene Behördenmeldungen sowie bearbeitete Anzeigen, URLs und Konten. Jede Plattform berichtet über ihr eigenes Zeitfenster — die Zahlen sind zwischen Plattformen nicht vergleichbar.</p>",
+            "it": "<p class=\"sub\">I report di trasparenza antifrode delle piattaforme pubblicitarie designate ai sensi della legge: notifiche governative ricevute e annunci, URL e account oggetto di provvedimenti. Ogni piattaforma copre una propria finestra temporale, quindi le cifre non sono comparabili tra piattaforme.</p>",
+            "ja": "<p class=\"sub\">指定広告プラットフォームによる同法に基づく詐欺防止透明性レポート：受領した政府通報と、対応した広告・URL・アカウントの件数。対象期間はプラットフォームごとに異なるため、数値はプラットフォーム間で比較できません。</p>",
+            "zh": "<p class=\"sub\">指定广告平台依该条例发布的反诈骗透明度报告：收到的政府通报，以及处置的广告、网址和账号数量。各平台的涵盖期间不同，因此数字不可跨平台比较。</p>",
+            "ko": "<p class=\"sub\">지정 광고 플랫폼이 이 법에 따라 발표한 사기방지 투명성 보고서: 접수된 정부 통보와 조치된 광고·URL·계정 수. 플랫폼마다 대상 기간이 다르므로 수치는 플랫폼 간 비교할 수 없습니다.</p>"
+        },
+        "<p>Source: National Police Agency Article 42 DNS-suspension registry, via Taiwan's open-data portal (<a href=\"https://data.gov.tw/dataset/176455\" target=\"_blank\" rel=\"noopener noreferrer\">data.gov.tw dataset 176455</a>). Platform statutory reports: Google, LINE and TikTok (sources archived in the data repository). Data via <a href=\"/api\">Transparency Report API</a> · <a href=\"/methodology\">Methodology</a> · <a href=\"/api-key\">API key</a> · <a href=\"/privacy\">Privacy</a></p>": {
+            "es": "<p>Fuente: registro de suspensiones DNS del artículo 42 de la Agencia Nacional de Policía, vía el portal de datos abiertos de Taiwán (<a href=\"https://data.gov.tw/dataset/176455\" target=\"_blank\" rel=\"noopener noreferrer\">data.gov.tw, conjunto de datos 176455</a>). Informes obligatorios de las plataformas: Google, LINE y TikTok (fuentes archivadas en el repositorio de datos). Datos vía <a href=\"/api\">Transparency Report API</a> · <a href=\"/methodology\">Metodología</a> · <a href=\"/api-key\">Clave de API</a> · <a href=\"/privacy\">Privacidad</a></p>",
+            "fr": "<p>Source : registre des suspensions DNS de l'article 42 de l'Agence nationale de police, via le portail de données ouvertes de Taïwan (<a href=\"https://data.gov.tw/dataset/176455\" target=\"_blank\" rel=\"noopener noreferrer\">data.gov.tw, jeu de données 176455</a>). Rapports obligatoires des plateformes : Google, LINE et TikTok (sources archivées dans le dépôt de données). Données via la <a href=\"/api\">Transparency Report API</a> · <a href=\"/methodology\">Méthodologie</a> · <a href=\"/api-key\">Clé d'API</a> · <a href=\"/privacy\">Confidentialité</a></p>",
+            "de": "<p>Quelle: Artikel-42-DNS-Sperrregister der Nationalen Polizeibehörde, über Taiwans Open-Data-Portal (<a href=\"https://data.gov.tw/dataset/176455\" target=\"_blank\" rel=\"noopener noreferrer\">data.gov.tw, Datensatz 176455</a>). Gesetzliche Plattformberichte: Google, LINE und TikTok (Quellen im Datenrepository archiviert). Daten über die <a href=\"/api\">Transparency Report API</a> · <a href=\"/methodology\">Methodik</a> · <a href=\"/api-key\">API-Schlüssel</a> · <a href=\"/privacy\">Datenschutz</a></p>",
+            "it": "<p>Fonte: registro delle sospensioni DNS ex articolo 42 dell'Agenzia nazionale di polizia, tramite il portale open data di Taiwan (<a href=\"https://data.gov.tw/dataset/176455\" target=\"_blank\" rel=\"noopener noreferrer\">data.gov.tw, set di dati 176455</a>). Report obbligatori delle piattaforme: Google, LINE e TikTok (fonti archiviate nel repository dei dati). Dati tramite la <a href=\"/api\">Transparency Report API</a> · <a href=\"/methodology\">Metodologia</a> · <a href=\"/api-key\">Chiave API</a> · <a href=\"/privacy\">Privacy</a></p>",
+            "ja": "<p>出典：国家警察庁の第42条 DNS 停止登録簿（台湾のオープンデータポータル <a href=\"https://data.gov.tw/dataset/176455\" target=\"_blank\" rel=\"noopener noreferrer\">data.gov.tw データセット 176455</a> 経由）。プラットフォームの法定レポート：Google、LINE、TikTok（原本はデータリポジトリに保存）。データは <a href=\"/api\">Transparency Report API</a> 経由 · <a href=\"/methodology\">方法論</a> · <a href=\"/api-key\">APIキー</a> · <a href=\"/privacy\">プライバシー</a></p>",
+            "zh": "<p>来源：警政署第42条 DNS 暂停登记册，经台湾开放数据平台（<a href=\"https://data.gov.tw/dataset/176455\" target=\"_blank\" rel=\"noopener noreferrer\">data.gov.tw 数据集 176455</a>）。平台法定报告：Google、LINE、TikTok（来源已存档于数据仓库）。数据经由 <a href=\"/api\">Transparency Report API</a> · <a href=\"/methodology\">方法论</a> · <a href=\"/api-key\">API 密钥</a> · <a href=\"/privacy\">隐私</a></p>",
+            "ko": "<p>출처: 경찰청 제42조 DNS 중단 등록부, 대만 오픈데이터 포털(<a href=\"https://data.gov.tw/dataset/176455\" target=\"_blank\" rel=\"noopener noreferrer\">data.gov.tw 데이터셋 176455</a>) 경유. 플랫폼 법정 보고서: Google, LINE, TikTok(원본은 데이터 저장소에 보관). 데이터는 <a href=\"/api\">Transparency Report API</a> 경유 · <a href=\"/methodology\">방법론</a> · <a href=\"/api-key\">API 키</a> · <a href=\"/privacy\">개인정보</a></p>"
+        }
+    },
+    "cser.html": {
+        "<span class=\"badge\">Meta · Voluntary · Quarterly · Since 2017</span>": {
+            "es": "<span class=\"badge\">Meta · Voluntario · Trimestral · Desde 2017</span>",
+            "fr": "<span class=\"badge\">Meta · Volontaire · Trimestriel · Depuis 2017</span>",
+            "de": "<span class=\"badge\">Meta · Freiwillig · Vierteljährlich · Seit 2017</span>",
+            "it": "<span class=\"badge\">Meta · Volontario · Trimestrale · Dal 2017</span>",
+            "ja": "<span class=\"badge\">Meta · 自主的 · 四半期ごと · 2017年以降</span>",
+            "zh": "<span class=\"badge\">Meta · 自愿 · 每季度 · 2017 年起</span>",
+            "ko": "<span class=\"badge\">Meta · 자발적 · 분기별 · 2017년부터</span>"
+        }
+    },
+    "tiktok-cger.html": {
+        "<span class=\"badge\">TikTok · Voluntary · Quarterly · Since 2020</span>": {
+            "es": "<span class=\"badge\">TikTok · Voluntario · Trimestral · Desde 2020</span>",
+            "fr": "<span class=\"badge\">TikTok · Volontaire · Trimestriel · Depuis 2020</span>",
+            "de": "<span class=\"badge\">TikTok · Freiwillig · Vierteljährlich · Seit 2020</span>",
+            "it": "<span class=\"badge\">TikTok · Volontario · Trimestrale · Dal 2020</span>",
+            "ja": "<span class=\"badge\">TikTok · 自主的 · 四半期ごと · 2020年以降</span>",
+            "zh": "<span class=\"badge\">TikTok · 自愿 · 每季度 · 2020 年起</span>",
+            "ko": "<span class=\"badge\">TikTok · 자발적 · 분기별 · 2020년부터</span>"
+        },
+        "<p>TikTok's flagship <strong>voluntary</strong> transparency report — how much violating content it removed, how proactively, and how fast, quarterly since 2020 Q3. Distinct from TikTok's law-mandated <strong>DSA</strong> report and its <strong>government / legal-request</strong> disclosures (both carried separately here), the CGER is TikTok's analogue of Meta's Community Standards Enforcement Report. Headline metrics: <strong>total videos removed</strong> (plus accounts, comments, fake engagement, LIVE), the <strong>proactive removal rate</strong> (share removed before any user report), <strong>removal speed</strong> (before any views / within 24 hours), and <strong>videos restored</strong>. A tidy-long dataset: each row is one measured value identified by period × metric × policy × moderation task. Rates are fractions of 1 (never summed); the <code>policy</code> and <code>task</code> breakdowns each carry an <code>All</code> total, so this page shows one grain at a time.</p>": {
+            "es": "<p>El principal informe de transparencia <strong>voluntario</strong> de TikTok: cuánto contenido infractor eliminó, con qué proactividad y con qué rapidez, trimestralmente desde el 3.er trimestre de 2020. A diferencia del informe <strong>DSA</strong> obligatorio de TikTok y de sus divulgaciones de <strong>solicitudes gubernamentales / legales</strong> (ambas aquí por separado), el CGER es el análogo de TikTok del Informe de aplicación de las Normas Comunitarias de Meta. Métricas principales: <strong>total de videos eliminados</strong> (más cuentas, comentarios, interacciones falsas, LIVE), la <strong>tasa proactiva de eliminación</strong> (proporción eliminada antes de cualquier denuncia), la <strong>rapidez de eliminación</strong> (antes de cualquier visualización / en 24 horas) y los <strong>videos restaurados</strong>. Un conjunto de datos tidy-long: cada fila es un valor medido identificado por periodo × métrica × política × tarea de moderación. Las tasas son fracciones de 1 (nunca se suman); los desgloses de <code>política</code> y <code>tarea</code> incluyen un total <code>All</code>, por lo que esta página muestra un grano a la vez.</p>",
+            "fr": "<p>Le principal rapport de transparence <strong>volontaire</strong> de TikTok : la quantité de contenu enfreignant les règles qu'il a supprimée, avec quelle proactivité et quelle rapidité, chaque trimestre depuis le 3e trimestre 2020. Distinct du rapport <strong>DSA</strong> obligatoire de TikTok et de ses divulgations de <strong>demandes gouvernementales / légales</strong> (toutes deux séparées ici), le CGER est l'équivalent TikTok du rapport d'application des Standards de la communauté de Meta. Métriques phares : <strong>total de vidéos supprimées</strong> (plus comptes, commentaires, engagement factice, LIVE), le <strong>taux proactif de suppression</strong> (part supprimée avant tout signalement), la <strong>rapidité de suppression</strong> (avant toute vue / sous 24 heures) et les <strong>vidéos rétablies</strong>. Un jeu de données tidy-long : chaque ligne est une valeur mesurée identifiée par période × métrique × règle × tâche de modération. Les taux sont des fractions de 1 (jamais additionnés) ; les ventilations <code>règle</code> et <code>tâche</code> incluent un total <code>All</code>, donc cette page affiche un grain à la fois.</p>",
+            "de": "<p>TikToks wichtigster <strong>freiwilliger</strong> Transparenzbericht — wie viele verstoßende Inhalte es entfernt hat, wie proaktiv und wie schnell, vierteljährlich seit Q3 2020. Anders als TikToks gesetzlich vorgeschriebener <strong>DSA</strong>-Bericht und seine Offenlegungen zu <strong>behördlichen / rechtlichen Anfragen</strong> (beide hier separat) ist der CGER das TikTok-Pendant zu Metas Bericht zur Durchsetzung der Gemeinschaftsstandards. Kennzahlen: <strong>insgesamt entfernte Videos</strong> (plus Konten, Kommentare, gefälschtes Engagement, LIVE), die <strong>proaktive Entfernungsrate</strong> (Anteil, der vor einer Nutzermeldung entfernt wurde), die <strong>Entfernungsgeschwindigkeit</strong> (vor jeglichen Aufrufen / innerhalb von 24 Stunden) und die <strong>wiederhergestellten Videos</strong>. Ein Tidy-long-Datensatz: jede Zeile ist ein Messwert, identifiziert durch Zeitraum × Metrik × Richtlinie × Moderationsaufgabe. Raten sind Bruchteile von 1 (nie summieren); die Aufschlüsselungen <code>policy</code> und <code>task</code> enthalten jeweils einen <code>All</code>-Gesamtwert, daher zeigt diese Seite jeweils eine Granularität.</p>",
+            "it": "<p>Il principale report di trasparenza <strong>volontario</strong> di TikTok: quanti contenuti che violano le regole ha rimosso, con quanta proattività e rapidità, ogni trimestre dal 3° trimestre 2020. Distinto dal report <strong>DSA</strong> obbligatorio di TikTok e dalle sue divulgazioni di <strong>richieste governative / legali</strong> (entrambe qui separate), il CGER è l'analogo TikTok del report di Meta sull'applicazione degli Standard della community. Metriche principali: <strong>totale video rimossi</strong> (più account, commenti, engagement falso, LIVE), il <strong>tasso proattivo di rimozione</strong> (quota rimossa prima di qualsiasi segnalazione), la <strong>rapidità di rimozione</strong> (prima di qualsiasi visualizzazione / entro 24 ore) e i <strong>video ripristinati</strong>. Un set di dati tidy-long: ogni riga è un valore misurato identificato da periodo × metrica × policy × attività di moderazione. I tassi sono frazioni di 1 (mai sommati); le suddivisioni <code>policy</code> e <code>task</code> includono un totale <code>All</code>, quindi questa pagina mostra un grano alla volta.</p>",
+            "ja": "<p>TikTok を代表する<strong>自主的</strong>な透明性レポート。違反コンテンツをどれだけ削除したか、どれだけ事前対応で、どれだけ迅速にかを、2020年第3四半期以降四半期ごとに掲載します。TikTok の法定の <strong>DSA</strong> レポートや<strong>政府・法的要請</strong>の開示（いずれも本サイトでは別掲）とは異なり、CGER は Meta のコミュニティ規定施行レポートに相当します。主な指標：<strong>削除した動画の総数</strong>（およびアカウント、コメント、偽エンゲージメント、LIVE）、<strong>事前対応の削除率</strong>（ユーザー報告前に削除された割合）、<strong>削除の速さ</strong>（閲覧前／24時間以内）、<strong>復元された動画</strong>。tidy-long データセットで、各行は 期間 × 指標 × ポリシー × モデレーションタスク で識別される1つの測定値です。各種率は1の割合です（合計しないでください）。<code>policy</code> と <code>task</code> の内訳にはそれぞれ <code>All</code> の合計が含まれるため、本ページは1つの粒度ずつ表示します。</p>",
+            "zh": "<p>TikTok 最重要的<strong>自愿</strong>透明度报告——它移除了多少违规内容、有多主动、有多迅速，自2020年第三季度起按季度发布。与 TikTok 依法必报的 <strong>DSA</strong> 报告及其<strong>政府／法律请求</strong>披露（二者在本站均单独列出）不同，CGER 是 TikTok 对应于 Meta《社群守则执行报告》的报告。核心指标：<strong>移除视频总数</strong>（以及账号、评论、虚假互动、LIVE）、<strong>主动移除率</strong>（在任何用户举报前移除的比例）、<strong>移除速度</strong>（在任何观看前／24小时内）以及<strong>已恢复视频</strong>。这是一个 tidy-long 数据集：每行是由 时段 × 指标 × 政策 × 审核任务 标识的一个测量值。各类比率是1的分数（不要求和）；<code>policy</code> 与 <code>task</code> 的细分各自带有 <code>All</code> 汇总，因此本页一次只显示一种粒度。</p>",
+            "ko": "<p>TikTok의 대표적인 <strong>자발적</strong> 투명성 보고서 — 위반 콘텐츠를 얼마나 삭제했는지, 얼마나 선제적으로, 얼마나 빠르게 처리했는지를 2020년 3분기부터 분기별로 공개합니다. TikTok의 법정 <strong>DSA</strong> 보고서 및 <strong>정부·법적 요청</strong> 공개(둘 다 본 사이트에서는 별도 게재)와 달리, CGER은 Meta의 커뮤니티 규정 시행 보고서에 해당합니다. 주요 지표: <strong>삭제한 동영상 총수</strong>(및 계정, 댓글, 허위 인게이지먼트, LIVE), <strong>선제적 삭제율</strong>(사용자 신고 전에 삭제된 비율), <strong>삭제 속도</strong>(조회 전 / 24시간 이내), <strong>복원된 동영상</strong>. tidy-long 데이터셋으로, 각 행은 기간 × 지표 × 정책 × 모더레이션 작업으로 식별되는 하나의 측정값입니다. 비율은 1의 분수입니다(합산 금지). <code>policy</code>와 <code>task</code> 세부 내역에는 각각 <code>All</code> 합계가 포함되어 있어, 이 페이지는 한 번에 한 가지 단위만 표시합니다.</p>"
+        },
+        "<p class=\"sub\"><strong>From Q3 2026, TikTok excludes the United States from its global figures. Changes from earlier quarters may reflect this difference in coverage.</strong></p>": {
+            "es": "<p class=\"sub\"><strong>Desde el tercer trimestre de 2026, TikTok excluye a Estados Unidos de las cifras globales. Esto puede explicar cambios respecto a trimestres anteriores.</strong></p>",
+            "fr": "<p class=\"sub\"><strong>Depuis le T3 2026, TikTok exclut les États-Unis des chiffres mondiaux. Cela peut expliquer des écarts avec les trimestres précédents.</strong></p>",
+            "de": "<p class=\"sub\"><strong>Seit dem 3. Quartal 2026 schließt TikTok die USA aus den weltweiten Zahlen aus. Das kann die Unterschiede zu früheren Quartalen erklären.</strong></p>",
+            "it": "<p class=\"sub\"><strong>Dal terzo trimestre 2026 TikTok esclude gli Stati Uniti dai dati globali. Questo può spiegare variazioni rispetto ai trimestri precedenti.</strong></p>",
+            "ja": "<p class=\"sub\"><strong>2026年第3四半期から、TikTok は世界集計から米国を除外しています。以前の四半期との差には、この集計範囲の変更が影響する場合があります。</strong></p>",
+            "zh": "<p class=\"sub\"><strong>从2026年第三季度起，TikTok 的全球数据不包括美国。与此前季度的差异可能源于统计范围的变化。</strong></p>",
+            "ko": "<p class=\"sub\"><strong>2026년 3분기부터 TikTok은 전 세계 통계에서 미국을 제외합니다. 이전 분기와의 차이는 집계 범위 변경의 영향일 수 있습니다.</strong></p>"
+        },
+        "<p class=\"chart-sub\">Videos TikTok removed for Community Guidelines violations each quarter.</p>": {
+            "es": "<p class=\"chart-sub\">Vídeos que TikTok eliminó cada trimestre por infringir las Normas de la Comunidad.</p>",
+            "fr": "<p class=\"chart-sub\">Vidéos supprimées chaque trimestre par TikTok pour non-respect des Règles communautaires.</p>",
+            "de": "<p class=\"chart-sub\">Videos, die TikTok pro Quartal wegen Verstößen gegen die Community-Richtlinien entfernt hat.</p>",
+            "it": "<p class=\"chart-sub\">Video rimossi da TikTok ogni trimestre per violazioni delle Linee guida della community.</p>",
+            "ja": "<p class=\"chart-sub\">コミュニティガイドライン違反で TikTok が削除した四半期ごとの動画数です。</p>",
+            "zh": "<p class=\"chart-sub\">TikTok 每季度因违反社区自律公约而移除的视频数。</p>",
+            "ko": "<p class=\"chart-sub\">TikTok이 커뮤니티 가이드라인 위반으로 삭제한 분기별 동영상 수입니다.</p>"
+        },
+        "<p class=\"sub\">TikTok's removal-quality rates in the most recent quarter. Fractions of 1, shown as percentages — don't sum them.</p>": {
+            "es": "<p class=\"sub\">Las tasas de calidad de eliminación de TikTok en el trimestre más reciente. Fracciones de 1, mostradas como porcentajes — no las sumes.</p>",
+            "fr": "<p class=\"sub\">Les taux de qualité de suppression de TikTok au trimestre le plus récent. Des fractions de 1, affichées en pourcentages — ne les additionnez pas.</p>",
+            "de": "<p class=\"sub\">TikToks Entfernungsqualitäts-Raten im jüngsten Quartal. Bruchteile von 1, als Prozentsätze angezeigt — nicht summieren.</p>",
+            "it": "<p class=\"sub\">I tassi di qualità della rimozione di TikTok nel trimestre più recente. Frazioni di 1, mostrate come percentuali — non sommarle.</p>",
+            "ja": "<p class=\"sub\">直近の四半期における TikTok の削除品質率。1の割合で、パーセンテージとして表示します。合計しないでください。</p>",
+            "zh": "<p class=\"sub\">TikTok 在最近季度的移除质量率。为1的分数，以百分比显示——不要求和。</p>",
+            "ko": "<p class=\"sub\">가장 최근 분기의 TikTok 삭제 품질 비율. 1의 분수이며 백분율로 표시 — 합산하지 마세요.</p>"
+        }
+    },
+    "microsoft.html": {
+        "<span class=\"badge\">Microsoft · Half-yearly · Since 2013</span>": {
+            "es": "<span class=\"badge\">Microsoft · Semestral · Desde 2013</span>",
+            "fr": "<span class=\"badge\">Microsoft · Semestriel · Depuis 2013</span>",
+            "de": "<span class=\"badge\">Microsoft · Halbjährlich · Seit 2013</span>",
+            "it": "<span class=\"badge\">Microsoft · Semestrale · Dal 2013</span>",
+            "ja": "<span class=\"badge\">Microsoft · 半期ごと · 2013年以降</span>",
+            "zh": "<span class=\"badge\">Microsoft · 半年度 · 2013 年起</span>",
+            "ko": "<span class=\"badge\">Microsoft · 반기별 · 2013년부터</span>"
+        }
+    },
+    "linkedin.html": {
+        "<span class=\"badge\">LinkedIn · Half-yearly · Since 2015</span>": {
+            "es": "<span class=\"badge\">LinkedIn · Semestral · Desde 2015</span>",
+            "fr": "<span class=\"badge\">LinkedIn · Semestriel · Depuis 2015</span>",
+            "de": "<span class=\"badge\">LinkedIn · Halbjährlich · Seit 2015</span>",
+            "it": "<span class=\"badge\">LinkedIn · Semestrale · Dal 2015</span>",
+            "ja": "<span class=\"badge\">LinkedIn · 半期ごと · 2015年以降</span>",
+            "zh": "<span class=\"badge\">LinkedIn · 半年度 · 2015 年起</span>",
+            "ko": "<span class=\"badge\">LinkedIn · 반기별 · 2015년부터</span>"
+        },
+        "<p class=\"sub\" id=\"period-note\" hidden>For H1 2026, only member-data requests are shown. LinkedIn’s US breakdown and removal tables list conflicting years, so we left those figures out.</p>": {
+            "es": "<p class=\"sub\" id=\"period-note\" hidden>Para el primer semestre de 2026 solo se muestran las solicitudes de datos de miembros. Las tablas de LinkedIn sobre EE. UU. y retirada de contenido indican años contradictorios.</p>",
+            "fr": "<p class=\"sub\" id=\"period-note\" hidden>Seules les demandes de données des membres figurent pour le premier semestre 2026. Les tableaux de LinkedIn sur les États-Unis et les retraits de contenu indiquent des années contradictoires.</p>",
+            "de": "<p class=\"sub\" id=\"period-note\" hidden>Für das erste Halbjahr 2026 sind nur Anfragen zu Mitgliederdaten enthalten. LinkedIn nennt in der US-Aufschlüsselung und den Tabellen zu Entfernungen widersprüchliche Jahre.</p>",
+            "it": "<p class=\"sub\" id=\"period-note\" hidden>Per il primo semestre 2026 sono disponibili solo le richieste di dati degli iscritti. Le tabelle di LinkedIn sugli Stati Uniti e sulle rimozioni indicano anni discordanti.</p>",
+            "ja": "<p class=\"sub\" id=\"period-note\" hidden>2026年上半期は会員データの要請のみを掲載しています。LinkedIn の米国内訳とコンテンツ削除の表には年の表記に食い違いがあります。</p>",
+            "zh": "<p class=\"sub\" id=\"period-note\" hidden>2026年上半年仅展示会员数据请求。LinkedIn 的美国明细表和内容移除表中年份标注不一致，因此未纳入这两项数据。</p>",
+            "ko": "<p class=\"sub\" id=\"period-note\" hidden>2026년 상반기에는 회원 정보 요청만 표시합니다. LinkedIn의 미국 세부 통계와 콘텐츠 삭제 표에는 연도가 서로 다르게 표기되어 있습니다.</p>"
+        }
+    },
+    "tiktok.html": {
+        "<span class=\"badge\">TikTok · Half-yearly · Since 2019</span>": {
+            "es": "<span class=\"badge\">TikTok · Semestral · Desde 2019</span>",
+            "fr": "<span class=\"badge\">TikTok · Semestriel · Depuis 2019</span>",
+            "de": "<span class=\"badge\">TikTok · Halbjährlich · Seit 2019</span>",
+            "it": "<span class=\"badge\">TikTok · Semestrale · Dal 2019</span>",
+            "ja": "<span class=\"badge\">TikTok · 半期ごと · 2019年以降</span>",
+            "zh": "<span class=\"badge\">TikTok · 每半年 · 2019 年起</span>",
+            "ko": "<span class=\"badge\">TikTok · 반기별 · 2019년부터</span>"
+        },
+        "<p class=\"sub\"><strong>TikTok’s H1 2026 totals for content removal and user information requests exclude the United States. Earlier periods included US requests.</strong></p>": {
+            "es": "<p class=\"sub\"><strong>TikTok excluye a Estados Unidos de las solicitudes de retirada y de información de usuarios del primer semestre de 2026. Los períodos anteriores incluían a Estados Unidos.</strong></p>",
+            "fr": "<p class=\"sub\"><strong>Les totaux du premier semestre 2026 excluent les États-Unis pour les demandes de retrait de contenu et de données des utilisateurs. Les périodes antérieures les incluaient.</strong></p>",
+            "de": "<p class=\"sub\"><strong>Die TikTok-Zahlen zu Inhaltsentfernung und Nutzerauskünften für das erste Halbjahr 2026 schließen die USA aus. Frühere Zeiträume enthalten US-Anfragen.</strong></p>",
+            "it": "<p class=\"sub\"><strong>I totali di TikTok per le richieste di rimozione e di dati degli utenti escludono gli Stati Uniti nel primo semestre 2026. I periodi precedenti li includevano.</strong></p>",
+            "ja": "<p class=\"sub\"><strong>TikTok の2026年上半期のコンテンツ削除要請とユーザー情報要請の合計には、以前の期間に含まれていた米国の要請は含まれません。</strong></p>",
+            "zh": "<p class=\"sub\"><strong>TikTok 的2026年上半年内容移除请求和用户信息请求总数不包含美国，此前的统计包含美国。</strong></p>",
+            "ko": "<p class=\"sub\"><strong>TikTok의 2026년 상반기 콘텐츠 삭제 및 이용자 정보 요청 합계에는 이전 기간에 포함됐던 미국의 요청이 빠져 있습니다.</strong></p>"
+        },
+        "<h3>Government content-removal requests</h3>": {
+            "es": "<h3>Solicitudes gubernamentales de retirada de contenido</h3>",
+            "fr": "<h3>Demandes gouvernementales de retrait de contenu</h3>",
+            "de": "<h3>Behördliche Ersuchen um Inhaltsentfernung</h3>",
+            "it": "<h3>Richieste governative di rimozione di contenuti</h3>",
+            "ja": "<h3>政府によるコンテンツ削除要請</h3>",
+            "zh": "<h3>政府内容移除请求</h3>",
+            "ko": "<h3>정부 콘텐츠 삭제 요청</h3>"
+        },
+        "<p class=\"chart-sub\">Government requests to remove content per half-year, all reporting countries combined.</p>": {
+            "es": "<p class=\"chart-sub\">Solicitudes gubernamentales de retirada de contenido por semestre, todos los países incluidos.</p>",
+            "fr": "<p class=\"chart-sub\">Demandes gouvernementales de retrait de contenu par semestre, tous pays couverts confondus.</p>",
+            "de": "<p class=\"chart-sub\">Behördliche Ersuchen um Inhaltsentfernung je Halbjahr, alle erfassten Länder zusammen.</p>",
+            "it": "<p class=\"chart-sub\">Richieste governative di rimozione di contenuti per semestre, tutti i Paesi coperti.</p>",
+            "ja": "<p class=\"chart-sub\">半期ごとの政府によるコンテンツ削除要請（対象国の合計）。</p>",
+            "zh": "<p class=\"chart-sub\">各半年的政府内容移除请求（已统计国家和地区合计）。</p>",
+            "ko": "<p class=\"chart-sub\">반기별 정부 콘텐츠 삭제 요청(집계 대상 국가 합계).</p>"
+        },
+        "<p class=\"chart-sub\">Government requests for user information per half-year, by request type.</p>": {
+            "es": "<p class=\"chart-sub\">Solicitudes gubernamentales de información de usuarios por semestre, según el tipo de solicitud.</p>",
+            "fr": "<p class=\"chart-sub\">Demandes gouvernementales d'informations sur les utilisateurs par semestre, par type de demande.</p>",
+            "de": "<p class=\"chart-sub\">Behördliche Ersuchen um Nutzerinformationen je Halbjahr, nach Ersuchensart.</p>",
+            "it": "<p class=\"chart-sub\">Richieste governative di informazioni sugli utenti per semestre, per tipo di richiesta.</p>",
+            "ja": "<p class=\"chart-sub\">半期ごとの政府によるユーザー情報要請（要請の種類別）。</p>",
+            "zh": "<p class=\"chart-sub\">各半年的政府用户信息请求（按请求类型）。</p>",
+            "ko": "<p class=\"chart-sub\">반기별 정부 이용자 정보 요청(요청 유형별).</p>"
+        },
+        "<p class=\"sub\">Total government requests for user information per half-year, all reporting countries combined (legal + emergency + preservation requests). Preservation requests are reported only from 2022 H1, so part of the 2021 → 2022 step is a scope addition, not growth.</p>": {
+            "es": "<p class=\"sub\">Total de solicitudes gubernamentales de información de usuarios por semestre, todos los países incluidos (solicitudes legales + de emergencia + de preservación). Las solicitudes de preservación solo se informan desde el 1.er semestre de 2022, por lo que parte del salto 2021 → 2022 es una ampliación del alcance, no crecimiento.</p>",
+            "fr": "<p class=\"sub\">Total des demandes gouvernementales d'informations sur les utilisateurs par semestre, tous pays couverts confondus (demandes légales + d'urgence + de conservation). Les demandes de conservation ne sont déclarées qu'à partir du S1 2022, une partie du saut 2021 → 2022 est donc un élargissement du périmètre, pas de la croissance.</p>",
+            "de": "<p class=\"sub\">Gesamtzahl der behördlichen Anfragen zu Nutzerdaten je Halbjahr, alle erfassten Länder zusammen (rechtliche + Notfall- + Sicherungsanfragen). Sicherungsanfragen werden erst ab H1 2022 gemeldet, ein Teil des Sprungs 2021 → 2022 ist also eine Erweiterung des Erfassungsbereichs, kein Wachstum.</p>",
+            "it": "<p class=\"sub\">Totale delle richieste governative di informazioni sugli utenti per semestre, tutti i Paesi coperti (richieste legali + di emergenza + di conservazione). Le richieste di conservazione sono riportate solo dal primo semestre 2022, quindi parte del salto 2021 → 2022 è un ampliamento del perimetro, non crescita.</p>",
+            "ja": "<p class=\"sub\">半期ごとの政府による利用者情報リクエストの総数（対象国の合計。法的＋緊急＋保全リクエスト）。保全リクエストは 2022 年上半期からのみ報告されているため、2021 → 2022 の増加の一部は対象範囲の追加であり、実際の増加ではありません。</p>",
+            "zh": "<p class=\"sub\">每半年政府用户信息请求总数（已统计国家和地区合计；法律 + 紧急 + 保全请求）。保全请求自 2022 年上半年才开始报告，因此 2021 → 2022 的跃升部分是统计口径的扩大，而非增长。</p>",
+            "ko": "<p class=\"sub\">반기별 정부의 이용자 정보 요청 총수(집계 대상 국가 합산. 법적 + 긴급 + 보전 요청). 보전 요청은 2022년 상반기부터만 보고되므로 2021 → 2022 증가분의 일부는 범위 확대이지 성장이 아닙니다.</p>"
+        }
+    },
+    "discord.html": {
+        "<span class=\"badge\">Discord · Reporting periods vary · Since 2022</span>": {
+            "es": "<span class=\"badge\">Discord · Períodos variables · Desde 2022</span>",
+            "fr": "<span class=\"badge\">Discord · Périodes variables · Depuis 2022</span>",
+            "de": "<span class=\"badge\">Discord · Unterschiedliche Zeiträume · Seit 2022</span>",
+            "it": "<span class=\"badge\">Discord · Periodi variabili · Dal 2022</span>",
+            "ja": "<span class=\"badge\">Discord · 報告期間は不定 · 2022年以降</span>",
+            "zh": "<span class=\"badge\">Discord · 报告期不一 · 2022 年起</span>",
+            "ko": "<span class=\"badge\">Discord · 보고 기간별 · 2022년부터</span>"
+        },
+        "<p>Discord reports on accounts it disables, servers it removes, appeals and government requests for information. Categories vary by reporting period. Each chart covers a specific measure, and the US legal-process breakdown covers the first half of 2024.</p>": {
+            "es": "<p>Los informes de transparencia de Discord, por período: medidas de Confianza y Seguridad —cuentas, servidores y miembros sancionados por categoría de política, cuentas deshabilitadas, servidores eliminados, apelaciones— y solicitudes gubernamentales/legales (procesos legales de EE. UU., solicitudes internacionales, de conservación y de emergencia) por país. Un conjunto de datos tidy-long: cada fila es un valor medido identificado por sección × período × categoría × métrica. Las etiquetas de sección cambian entre períodos y las tasas de apelaciones/informes son porcentajes; cada vista de esta página fija una única sección y métrica.</p>",
+            "fr": "<p>Les rapports de transparence de Discord, par période : mesures de confiance et sécurité — comptes, serveurs et membres sanctionnés par catégorie de politique, comptes désactivés, serveurs supprimés, appels — et demandes gouvernementales/légales (procédures légales américaines, demandes internationales, de conservation et d'urgence) par pays. Un jeu de données tidy-long : chaque ligne est une valeur mesurée identifiée par section × période × catégorie × métrique. Les libellés de section changent selon les périodes et les taux d'appels/signalements sont des pourcentages ; chaque vue de cette page fixe une seule section et métrique.</p>",
+            "de": "<p>Discords Transparenzberichte, je Berichtszeitraum: Trust-&-Safety-Maßnahmen — Konten, Server und Mitglieder nach Richtlinienkategorie, deaktivierte Konten, entfernte Server, Einsprüche — sowie behördliche/rechtliche Anfragen (US-Rechtsverfahren, internationale, Sicherungs- und Notfallanfragen) nach Land. Ein Tidy-long-Datensatz: jede Zeile ist ein Messwert, identifiziert durch Sektion × Zeitraum × Kategorie × Metrik. Die Sektionsbezeichnungen ändern sich über die Zeiträume, und Einspruchs-/Meldequoten sind Prozentwerte; jede Ansicht dieser Seite fixiert eine einzelne Sektion und Metrik.</p>",
+            "it": "<p>I report di trasparenza di Discord, per periodo: interventi di Trust & Safety — account, server e membri sanzionati per categoria di policy, account disattivati, server rimossi, ricorsi — e richieste governative/legali (procedure legali USA, richieste internazionali, di conservazione e di emergenza) per Paese. Un set di dati tidy-long: ogni riga è un valore misurato identificato da sezione × periodo × categoria × metrica. Le etichette di sezione cambiano tra i periodi e i tassi di ricorsi/segnalazioni sono percentuali; ogni vista di questa pagina fissa una singola sezione e metrica.</p>",
+            "ja": "<p>Discord の透明性レポート：信頼と安全の措置 — ポリシーカテゴリ別に対応したアカウント・サーバー・メンバー、無効化アカウント、削除サーバー、異議申立 — および国別の政府・法的要請（米国の法的手続き、国際要請、保全・緊急要請）。tidy-long のデータセットで、各行はセクション × 期間 × カテゴリ × メトリクスで識別される 1 つの測定値です。セクション名は期間によって変わり、異議・通報の率は割合です。このページの各ビューは単一のセクションとメトリクスを固定しています。</p>",
+            "zh": "<p>Discord 的透明度报告，按报告期：信任与安全处置——按政策类别处置的账号、服务器和成员，停用的账号，移除的服务器，申诉——以及按国家/地区划分的政府/法律请求（美国法律程序、国际请求、保全与紧急请求）。这是一个 tidy-long 数据集：每行是由 章节 × 报告期 × 类别 × 指标 标识的一个测量值。章节标签在不同报告期会变化，申诉/举报率是百分比；本页每个视图都固定单一章节和指标。</p>",
+            "ko": "<p>Discord의 투명성 보고서로, 보고 기간별입니다: 신뢰·안전 조치 — 정책 카테고리별로 조치된 계정·서버·멤버, 비활성화된 계정, 삭제된 서버, 이의 제기 — 및 국가별 정부·법적 요청(미국 법적 절차, 국제 요청, 보존·긴급 요청). tidy-long 데이터셋으로, 각 행은 섹션 × 기간 × 카테고리 × 지표로 식별되는 하나의 측정값입니다. 섹션 라벨은 기간에 따라 바뀌고 이의/신고 비율은 백분율입니다. 이 페이지의 모든 뷰는 단일 섹션과 지표를 고정합니다.</p>"
+        },
+        "<p class=\"chart-sub\">Discord reports disabled accounts for quarters, half-years and a separate March 2025 to March 2026 period. Compare totals only across windows of the same length. There is no figure for Q4 2022.</p>": {
+            "es": "<p class=\"chart-sub\">Discord informa de las cuentas inhabilitadas por trimestre, por semestre y de marzo de 2025 a marzo de 2026. Compare solo períodos de igual duración. Faltan datos del cuarto trimestre de 2022.</p>",
+            "fr": "<p class=\"chart-sub\">Discord indique les comptes désactivés par trimestre, par semestre et de mars 2025 à mars 2026. Comparez les périodes de même durée uniquement. Le T4 2022 est absent.</p>",
+            "de": "<p class=\"chart-sub\">Discord meldet deaktivierte Konten je Quartal, je Halbjahr und für den Zeitraum März 2025 bis März 2026. Vergleichen Sie nur gleich lange Zeiträume. Für das 4. Quartal 2022 fehlt ein Wert.</p>",
+            "it": "<p class=\"chart-sub\">Discord riporta gli account disabilitati per trimestre, per semestre e da marzo 2025 a marzo 2026. Confronta solo periodi della stessa durata. Manca il dato del quarto trimestre 2022.</p>",
+            "ja": "<p class=\"chart-sub\">無効化されたアカウント数を四半期、半期、2025年3月から2026年3月までの期間に分けて表示します。長さが同じ期間どうしで比較してください。2022年第4四半期は未報告です。</p>",
+            "zh": "<p class=\"chart-sub\">按季度、半年及2025年3月至2026年3月的单独报告期展示停用账号数。请仅比较时长相同的报告期。2022年第四季度未提供数据。</p>",
+            "ko": "<p class=\"chart-sub\">비활성화된 계정 수를 분기, 반기, 2025년 3월부터 2026년 3월까지의 별도 기간으로 나눠 표시합니다. 길이가 같은 기간끼리 비교하세요. 2022년 4분기 자료는 없습니다.</p>"
+        },
+        "{ label: \"Quarter\"": {
+            "es": "{ label: \"Trimestre\"",
+            "fr": "{ label: \"Trimestre\"",
+            "de": "{ label: \"Quartal\"",
+            "it": "{ label: \"Trimestre\"",
+            "ja": "{ label: \"四半期\"",
+            "zh": "{ label: \"季度\"",
+            "ko": "{ label: \"분기\""
+        },
+        "{ label: \"Half-year\"": {
+            "es": "{ label: \"Semestre\"",
+            "fr": "{ label: \"Semestre\"",
+            "de": "{ label: \"Halbjahr\"",
+            "it": "{ label: \"Semestre\"",
+            "ja": "{ label: \"半期\"",
+            "zh": "{ label: \"半年\"",
+            "ko": "{ label: \"반기\""
+        },
+        "{ label: \"Custom period\"": {
+            "es": "{ label: \"Otro período\"",
+            "fr": "{ label: \"Autre période\"",
+            "de": "{ label: \"Anderer Zeitraum\"",
+            "it": "{ label: \"Altro periodo\"",
+            "ja": "{ label: \"その他の期間\"",
+            "zh": "{ label: \"其他期间\"",
+            "ko": "{ label: \"기타 기간\""
+        }
+    },
+    "user-data.html": {
+        "<span class=\"badge\">Google · Half-yearly · Since 2009</span>": {
+            "es": "<span class=\"badge\">Google · Semestral · Desde 2009</span>",
+            "fr": "<span class=\"badge\">Google · Semestriel · Depuis 2009</span>",
+            "de": "<span class=\"badge\">Google · Halbjährlich · Seit 2009</span>",
+            "it": "<span class=\"badge\">Google · Semestrale · Dal 2009</span>",
+            "ja": "<span class=\"badge\">Google · 半期ごと · 2009年以降</span>",
+            "zh": "<span class=\"badge\">Google · 半年度 · 2009 年起</span>",
+            "ko": "<span class=\"badge\">Google · 반기별 · 2009년부터</span>"
+        },
+        "<h3>Global requests for disclosure of user data</h3>": {
+            "es": "<h3>Solicitudes mundiales de divulgación de datos de usuarios</h3>",
+            "fr": "<h3>Demandes mondiales de communication de données utilisateurs</h3>",
+            "de": "<h3>Weltweite Anfragen zur Herausgabe von Nutzerdaten</h3>",
+            "it": "<h3>Richieste globali di divulgazione dei dati degli utenti</h3>",
+            "ja": "<h3>世界のユーザーデータ開示要請</h3>",
+            "zh": "<h3>全球用户数据披露请求</h3>",
+            "ko": "<h3>전 세계 사용자 데이터 공개 요청</h3>"
+        },
+        "<p class=\"chart-sub\">Disclosure requests by half-year since H2 2009. This chart excludes preservation requests. The country and legal process charts include them. We omit periods with fewer than half as many country and legal process entries as the previous period shown. <span id=\"partial-uk\" hidden>H1 2026 currently includes only 65 UK requests under CLOUD Act - IPA CDRs. These remain available in the API.</span></p>": {
+            "es": "<p class=\"chart-sub\">Solicitudes de divulgación por semestre desde el segundo semestre de 2009. Este gráfico excluye las solicitudes de conservación de datos. Los gráficos por país y procedimiento legal sí las incluyen. Se omiten los períodos con menos de la mitad de los registros por país y procedimiento legal que el período anterior mostrado. <span id=\"partial-uk\" hidden>El primer semestre de 2026 solo incluye 65 solicitudes del Reino Unido bajo CLOUD Act - IPA CDRs. Siguen disponibles en la API.</span></p>",
+            "fr": "<p class=\"chart-sub\">Demandes de communication par semestre depuis le second semestre 2009. Ce graphique exclut les demandes de conservation de données. Les graphiques par pays et par procédure juridique les incluent. Le graphique exclut les périodes comptant moins de la moitié des entrées par pays et procédure juridique de la période précédente affichée. <span id=\"partial-uk\" hidden>Le premier semestre 2026 ne couvre pour le moment que 65 demandes britanniques au titre du CLOUD Act - IPA CDRs. Elles restent accessibles via l’API.</span></p>",
+            "de": "<p class=\"chart-sub\">Anfragen zur Herausgabe von Daten je Halbjahr seit dem zweiten Halbjahr 2009. Anfragen zur Datensicherung sind nur in den Grafiken nach Land und Rechtsverfahren enthalten. Zeiträume mit weniger als halb so vielen Einträgen zu Ländern und Rechtsverfahren wie im vorherigen angezeigten Zeitraum fehlen in dieser Grafik. <span id=\"partial-uk\" hidden>Für das 1. Halbjahr 2026 liegen bisher nur 65 britische Anfragen unter CLOUD Act - IPA CDRs vor. Sie sind über die API verfügbar.</span></p>",
+            "it": "<p class=\"chart-sub\">Richieste di divulgazione per semestre dal secondo semestre 2009. Il grafico esclude le richieste di conservazione dei dati, incluse invece nei grafici per paese e procedura legale. Sono esclusi i periodi con meno della metà delle voci per paese e procedura legale rispetto al periodo precedente mostrato. <span id=\"partial-uk\" hidden>Il primo semestre 2026 comprende solo 65 richieste del Regno Unito ai sensi del CLOUD Act - IPA CDRs. Sono disponibili tramite API.</span></p>",
+            "ja": "<p class=\"chart-sub\">2009年下半期以降の半期別の開示要請数です。データ保全要請はこのグラフから除外し、国別と法的手続き別のグラフには含めています。国と法的手続き別の記録数が直前の表示期間の半分未満の期間は除きます。 <span id=\"partial-uk\" hidden>2026年上半期は現時点で英国の CLOUD Act - IPA CDRs に基づく65件のみです。APIから取得できます。</span></p>",
+            "zh": "<p class=\"chart-sub\">自2009年下半年起按半年统计数据披露请求。本图不含数据保全请求，按国家或法律程序分类的图表仍包含这类请求。若某期按国家和法律程序划分的记录数不足上一个已显示期间的一半，则省略该期。 <span id=\"partial-uk\" hidden>2026年上半年目前只包括英国的65项 CLOUD Act - IPA CDRs 请求。仍可通过 API 查询。</span></p>",
+            "ko": "<p class=\"chart-sub\">2009년 하반기부터 집계한 반기별 데이터 공개 요청 수입니다. 이 차트에서는 데이터 보존 요청을 제외하며, 국가별 및 법적 절차별 차트에는 포함합니다. 국가와 법적 절차별로 집계한 항목 수가 직전에 표시된 기간의 절반 미만인 기간은 제외합니다. <span id=\"partial-uk\" hidden>2026년 상반기에는 현재 영국의 CLOUD Act - IPA CDRs 요청 65건만 있습니다. API에서 조회할 수 있습니다.</span></p>"
+        }
+    }
+}
+
 
 if __name__ == "__main__":
     raise SystemExit(main(sys.argv))

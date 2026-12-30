@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">台湾 · 月次 · 2025 – 2026</span>
+    <span class="badge">台湾 · 警察統計は月次 · 事業者報告は年次</span>
     <h1>台湾詐欺防止法データ</h1>
-    <p>台湾の詐欺犯罪危害防制條例に基づき公表される執行データ：第42条に基づき DNS 解決が停止された詐欺サイトに関する国家警察庁（NPA）の登録簿を、月 × 公式サイトカテゴリ（網站性質 — ラベルは中国語原文のまま）ごとのブロック件数に集計したものです。データセットは公表主体で索引付けされており、指定プラットフォーム（Google、LINE、TikTok — Meta のレポートは未取得）の第1回法定詐欺防止透明性レポートが、下記の警察データとともに掲載されています。</p>
+    <p>台湾の詐欺犯罪危害防制條例に基づき公表される執行データ：第42条に基づき DNS 解決が停止された詐欺サイトに関する国家警察庁（NPA）の登録簿を、月 × 公式サイトカテゴリ（網站性質 — ラベルは中国語原文のまま）ごとのブロック件数に集計したものです。データセットは公表主体で索引付けされており、指定プラットフォーム（Google、LINE、TikTok — Meta のレポートは未取得）の法定詐欺防止透明性レポートが、下記の警察データとともに掲載されています。</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -711,7 +711,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── プラットフォームの法定レポート ─────────────────────────────── -->
   <section class="data-section">
     <h2>プラットフォームの法定レポート</h2>
-    <p class="sub">指定広告プラットフォームによる同法に基づく初回の詐欺防止透明性レポート：受領した政府通報と、対応した広告・URL・アカウントの件数。対象期間はプラットフォームごとに異なるため、数値はプラットフォーム間で比較できません。</p>
+    <p class="sub">指定広告プラットフォームによる同法に基づく詐欺防止透明性レポート：受領した政府通報と、対応した広告・URL・アカウントの件数。対象期間はプラットフォームごとに異なるため、数値はプラットフォーム間で比較できません。</p>
     <div class="results" id="platformReports" aria-busy="true">
       <div class="results-loading">読み込み中…</div>
     </div>
@@ -721,7 +721,7 @@ display: flex; align-items: center; justify-content: space-between;
 </main>
 
 <footer>
-  <p>出典：国家警察庁の第42条 DNS 停止登録簿（台湾のオープンデータポータル <a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw データセット 176455</a> 経由）。プラットフォームの法定レポート：Google、LINE、TikTok（2025年第1回。原本はデータリポジトリに保存）。データは <a href="/api">Transparency Report API</a> 経由 · <a href="/ja/methodology">方法論</a> · <a href="/ja/api-key">APIキー</a> · <a href="/ja/privacy">プライバシー</a></p>
+  <p>出典：国家警察庁の第42条 DNS 停止登録簿（台湾のオープンデータポータル <a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw データセット 176455</a> 経由）。プラットフォームの法定レポート：Google、LINE、TikTok（原本はデータリポジトリに保存）。データは <a href="/api">Transparency Report API</a> 経由 · <a href="/ja/methodology">方法論</a> · <a href="/ja/api-key">APIキー</a> · <a href="/ja/privacy">プライバシー</a></p>
   <p class="provenance" id="provenance" hidden><span class="prov-label">スナップショット：</span> <span id="prov-snap"></span> · <span class="prov-label">引用方法：</span> <span id="prov-cite"></span></p>
 </footer>
 
@@ -967,6 +967,7 @@ display: flex; align-items: center; justify-content: space-between;
     METRIC_INFO.forEach(function (m, i) { order[m[0]] = i; });
     rows = rows.slice().sort(function (a, b) {
       if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] > b[1] ? -1 : 1;
       var oa = order[a[2]] != null ? order[a[2]] : 999;
       var ob = order[b[2]] != null ? order[b[2]] : 999;
       return oa - ob;
@@ -1009,7 +1010,7 @@ display: flex; align-items: center; justify-content: space-between;
 
     // プラットフォームの法定レポート: every reported figure, publisher by publisher.
     try {
-      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"}],"max_count":60});
+      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"},{"field_name":"period","order":"desc"}],"max_count":500});
       renderPlatformReports(d3.rows || []);
     } catch (err) {
       showError('platformReports', "プラットフォームレポートの読み込みに失敗しました: " + err.message);

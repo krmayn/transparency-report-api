@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Discord Transparency Reports — Transparency Report API</title>
-<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country, quarterly since 2022." />
+<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country since 2022." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -385,6 +385,14 @@ display: flex; align-items: center; justify-content: space-between;
       Korea — Network Act
     </a>
 
+    <a href="/brazil-eca" class="nav-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M8 1.7 2.7 3.6v4.2c0 3.2 2.5 5.2 5.3 6.5 2.8-1.3 5.3-3.3 5.3-6.5V3.6Z" stroke-linejoin="round"/>
+        <path d="m5.6 7.8 1.7 1.8 3.1-3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Brazil · ECA Digital
+    </a>
+
     <a href="/taiwan" class="nav-item">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
         <path d="M8 2.1 14.6 13.4H1.4L8 2.1z" stroke-linejoin="round"/>
@@ -658,9 +666,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Discord · Quarterly / Half-yearly · 2022 – 2024</span>
+    <span class="badge">Discord · Reporting periods vary · Since 2022</span>
     <h1>Discord Transparency Reports</h1>
-    <p>Discord's Transparency Reports, per reporting period (quarterly through 2023, half-yearly from 2024): Trust &amp; Safety enforcement — accounts, servers and members actioned by policy category, accounts disabled, servers removed, appeals — and government / legal requests (US legal process, international requests, preservation &amp; emergency requests) by country. A tidy-long dataset: each row is one measured value identified by section × period × category × metric. Section labels change across reporting eras, and appeal/report rates are percentages; every view on this page pins a single section and metric.</p>
+    <p>Discord reports on accounts it disables, servers it removes, appeals and government requests for information. Categories vary by reporting period. Each chart covers a specific measure, and the US legal-process breakdown covers the first half of 2024.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -672,7 +680,7 @@ display: flex; align-items: center; justify-content: space-between;
 
       <div class="chart-card wide">
         <h3>Accounts disabled over time</h3>
-        <p class="chart-sub">Accounts disabled for policy violations, per reporting period. Discord switched from quarterly to half-yearly reports in 2024, so the two series cover different-length windows and are not directly comparable; 2022 Q4 was not reported.</p>
+        <p class="chart-sub">Discord reports disabled accounts for quarters, half-years and a separate March 2025 to March 2026 period. Compare totals only across windows of the same length. There is no figure for Q4 2022.</p>
         <div class="chart-loading" id="req-loading">Loading…</div>
         <canvas id="chart-req" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-req-table" class="sr-only"></div>
@@ -964,17 +972,17 @@ display: flex; align-items: center; justify-content: space-between;
 
   function renderCharts(req, cty, rem, usa) {
     if (!req.rows.length) { emptyChart('req-loading'); } else {
-      // Quarterly (2022–2023) and half-yearly (2024+) periods cover different
-      // spans — one continuous line would read the grain change as a trend
-      // (a half-year of volume looks like a jump vs a quarter). Split them
-      // into two labelled series instead.
+      // Keep windows of unequal length in separate series.
       var labels = req.rows.map(function (r) { return r[0]; });
-      var isH = function (pd) { return pd.indexOf('-H') >= 0; };
+      function series(pattern) {
+        return req.rows.map(function (r) { return pattern.test(r[0]) ? r[1] : null; });
+      }
       srTable('chart-req-table', ["Period", "Accounts disabled"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));
       linesChart('chart-req', 'req-loading', 'chart-req-table', labels, [
-        { label: "Per quarter (2022–2023)", data: req.rows.map(function (r) { return isH(r[0]) ? null : r[1]; }) },
-        { label: "Per half-year (2024+)", data: req.rows.map(function (r) { return isH(r[0]) ? r[1] : null; }) },
+        { label: "Quarter", data: series(/-Q[1-4]$/) },
+        { label: "Half-year", data: series(/-H[12]$/) },
+        { label: "Custom period", data: series(/\//) },
       ]);
     }
     if (!cty.rows.length) { emptyChart('cty-loading'); } else {
@@ -1009,7 +1017,7 @@ display: flex; align-items: center; justify-content: space-between;
       showError('datasetCoverage', "Failed to load dataset coverage: " + err.message);
     }
 
-    // Accounts subject to member-data requests, per half-year.
+    // US legal-process breakdown for H1 2024.
     try {
       var d2 = await explore({"table":"discord_metrics","query":{"and":[{"operation":"EQ","field_name":"section","field_values":["us_gov_info_requests"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]},{"operation":"EQ","field_name":"period","field_values":["2024-H1"]}]},"group_by":["category"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"n","order":"desc"}],"max_count":25});
       renderTable('us-gov-info', d2.rows || [], "US government information requests by type (2024-H1).", "Request type", "Requests");

@@ -131,3 +131,70 @@ Redis volume is not replaced during an application rollback.
 Refresh the vendored dataset before building when upstream data changes. Use
 `scripts/refresh-dataset.sh` for the VLOP snapshot and
 `scripts/revendor_data.py` for the other snapshots.
+
+## Scheduled pulls
+
+The host runs `deploy/transparency-pulls.timer` daily at 06:37 UTC with up to
+15 minutes of jitter. The timer catches up after downtime. The [source registry](scripts/report_sources.py)
+defines publication cadence and polling independently. Monthly sources are checked
+weekly. Quarterly and half-yearly feeds are checked every 14 or 28 days, with
+three-day checks in selected release months. ANPD sets ECA dates of
+[1 March and 1 September](https://www.gov.br/anpd/pt-br/assuntos/relatorios-transparencia).
+The ECA collector discovers new directory entries and chart CSVs. New PDF annexes
+and date ranges need human extraction. DSA monthly decisions are automatic. DSA
+filing templates, historical series and other manually transcribed reports keep
+their existing review process.
+
+Use separate, pinned worktrees. The schedule runs installed collectors only and
+never pulls executable code from the network. The host needs Python 3.12, curl,
+pdftotext, Docker Compose, git and a persistent user systemd manager. For a new
+installation, start at the exact API commit already deployed and a compatible
+archive checkout.
+
+```bash
+base="$HOME/.local/share/transparency-refresh"
+mkdir -p "$base" "$HOME/.config/systemd/user"
+git worktree add -b automatic/snapshots "$base/api" HEAD
+git -C "$HOME/dsa-transparency-data" worktree add --detach "$base/sources" HEAD
+python3.12 -m venv "$base/venv"
+"$base/venv/bin/python" -m pip install -r requirements.txt -r requirements-pulls.txt pytest httpx
+install -m644 deploy/transparency-pulls.{service,timer} "$HOME/.config/systemd/user/"
+systemctl --user daemon-reload
+systemctl --user enable --now transparency-pulls.timer
+systemctl --user start transparency-pulls.service
+```
+
+For a collection-only check, omit `--production` and use a separate state directory.
+Omit `--only` to check every source. Use `--force` to bypass the due-date check.
+
+```bash
+base="$HOME/.local/share/transparency-refresh"
+"$base/venv/bin/python" "$base/api/scripts/pull_reports.py" \
+  --state "$base/preview" --data-repo "$base/sources" --force --only brazil-eca
+systemctl --user list-timers transparency-pulls.timer
+journalctl --user -u transparency-pulls.service -n 80
+cat "$base/state/status.json"
+```
+
+A collector failure leaves its published data untouched. New snapshots must
+retain every prior observation and pass duplicate and schema checks. Corrections
+stay under `state/incoming/<source>` for review until the next attempt. A failed
+source is retried the next day, independently of other schedules. The service
+reports failure if any source needs attention. Review the source against its
+archive before accepting a revision. The last accepted inputs are retained under
+`state/accepted` for rolling feeds.
+
+For additions, the timer reseeds SQLite and runs API tests, commits data only on
+the **local** `automatic/snapshots` branch and builds that commit. The deploy script
+checks the current version and validates an isolated image before recreating only
+`web`. Failed readiness or query checks restore the previous image and version.
+The `previous` Docker tag retains the prior image. Redis and Caddy stay running.
+There are no scheduled pushes to GitHub.
+
+Before a code release, stop the timer and let any running pull finish. Integrate
+the local snapshot commits (`git log main..automatic/snapshots -- data`) into
+the release and retain corresponding source archives. Fast-forward the scheduled
+worktree to the new release after deploying it. Update the pinned sources
+worktree when adopting reviewed collector changes and reconcile any accepted
+source directories. Re-enable the timer. If another version is live, automatic
+deployment stops to avoid replacing newer code.

@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">대만 · 월간 · 2025 – 2026</span>
+    <span class="badge">대만 · 경찰 월별 통계 · 플랫폼 연례 보고서</span>
     <h1>대만 사기방지법 데이터</h1>
-    <p>대만 사기범죄피해방지조례(詐欺犯罪危害防制條例)에 따라 공개되는 집행 데이터: 제42조에 따라 DNS 확인이 중단된 사기 웹사이트에 대한 경찰청(NPA) 등록부를 월 × 공식 사이트 카테고리(網站性質 — 라벨은 중국어 원문 유지)별 차단 사이트 수로 집계한 것입니다. 데이터셋은 발행 주체로 색인되어 있으며, 지정 플랫폼(Google, LINE, TikTok — Meta 보고서는 아직 확보되지 않음)의 첫 법정 사기방지 투명성 보고서가 아래의 경찰 데이터와 함께 수록되어 있습니다.</p>
+    <p>대만 사기범죄피해방지조례(詐欺犯罪危害防制條例)에 따라 공개되는 집행 데이터: 제42조에 따라 DNS 확인이 중단된 사기 웹사이트에 대한 경찰청(NPA) 등록부를 월 × 공식 사이트 카테고리(網站性質 — 라벨은 중국어 원문 유지)별 차단 사이트 수로 집계한 것입니다. 데이터셋은 발행 주체로 색인되어 있으며, 지정 플랫폼(Google, LINE, TikTok — Meta 보고서는 아직 확보되지 않음)의 법정 사기방지 투명성 보고서가 아래의 경찰 데이터와 함께 수록되어 있습니다.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -711,7 +711,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── 플랫폼 법정 보고서 ─────────────────────────────── -->
   <section class="data-section">
     <h2>플랫폼 법정 보고서</h2>
-    <p class="sub">지정 광고 플랫폼이 이 법에 따라 발표한 첫 사기방지 투명성 보고서: 접수된 정부 통보와 조치된 광고·URL·계정 수. 플랫폼마다 대상 기간이 다르므로 수치는 플랫폼 간 비교할 수 없습니다.</p>
+    <p class="sub">지정 광고 플랫폼이 이 법에 따라 발표한 사기방지 투명성 보고서: 접수된 정부 통보와 조치된 광고·URL·계정 수. 플랫폼마다 대상 기간이 다르므로 수치는 플랫폼 간 비교할 수 없습니다.</p>
     <div class="results" id="platformReports" aria-busy="true">
       <div class="results-loading">불러오는 중…</div>
     </div>
@@ -721,7 +721,7 @@ display: flex; align-items: center; justify-content: space-between;
 </main>
 
 <footer>
-  <p>출처: 경찰청 제42조 DNS 중단 등록부, 대만 오픈데이터 포털(<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw 데이터셋 176455</a>) 경유. 플랫폼 법정 보고서: Google, LINE, TikTok(2025년 첫 회차; 원본은 데이터 저장소에 보관). 데이터는 <a href="/api">Transparency Report API</a> 경유 · <a href="/ko/methodology">방법론</a> · <a href="/ko/api-key">API 키</a> · <a href="/ko/privacy">개인정보</a></p>
+  <p>출처: 경찰청 제42조 DNS 중단 등록부, 대만 오픈데이터 포털(<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw 데이터셋 176455</a>) 경유. 플랫폼 법정 보고서: Google, LINE, TikTok(원본은 데이터 저장소에 보관). 데이터는 <a href="/api">Transparency Report API</a> 경유 · <a href="/ko/methodology">방법론</a> · <a href="/ko/api-key">API 키</a> · <a href="/ko/privacy">개인정보</a></p>
   <p class="provenance" id="provenance" hidden><span class="prov-label">스냅샷:</span> <span id="prov-snap"></span> · <span class="prov-label">인용 방법:</span> <span id="prov-cite"></span></p>
 </footer>
 
@@ -967,6 +967,7 @@ display: flex; align-items: center; justify-content: space-between;
     METRIC_INFO.forEach(function (m, i) { order[m[0]] = i; });
     rows = rows.slice().sort(function (a, b) {
       if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] > b[1] ? -1 : 1;
       var oa = order[a[2]] != null ? order[a[2]] : 999;
       var ob = order[b[2]] != null ? order[b[2]] : 999;
       return oa - ob;
@@ -1009,7 +1010,7 @@ display: flex; align-items: center; justify-content: space-between;
 
     // 플랫폼 법정 보고서: every reported figure, publisher by publisher.
     try {
-      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"}],"max_count":60});
+      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"},{"field_name":"period","order":"desc"}],"max_count":500});
       renderPlatformReports(d3.rows || []);
     } catch (err) {
       showError('platformReports', "플랫폼 보고서를 불러오지 못했습니다: " + err.message);

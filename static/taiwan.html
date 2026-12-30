@@ -385,6 +385,14 @@ display: flex; align-items: center; justify-content: space-between;
       Korea — Network Act
     </a>
 
+    <a href="/brazil-eca" class="nav-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M8 1.7 2.7 3.6v4.2c0 3.2 2.5 5.2 5.3 6.5 2.8-1.3 5.3-3.3 5.3-6.5V3.6Z" stroke-linejoin="round"/>
+        <path d="m5.6 7.8 1.7 1.8 3.1-3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Brazil · ECA Digital
+    </a>
+
     <a href="/taiwan" class="nav-item is-active" aria-current="page">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
         <path d="M8 2.1 14.6 13.4H1.4L8 2.1z" stroke-linejoin="round"/>
@@ -658,9 +666,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Taiwan · Monthly · 2025 – 2026</span>
+    <span class="badge">Taiwan · Monthly police data · Annual filings</span>
     <h1>Taiwan Anti-Fraud Act Data</h1>
-    <p>Enforcement data published under Taiwan's Fraud Crime Hazard Prevention Act (詐欺犯罪危害防制條例): the National Police Agency's registry of fraud websites whose DNS resolution was suspended under Article 42, aggregated to blocked-site counts per month × official site category (網站性質 — labels kept in the original Chinese). The dataset is publisher-keyed: the designated platforms' first statutory fraud-prevention transparency reports (Google, LINE, TikTok — Meta's is not yet retrievable) now appear alongside the police stream below.</p>
+    <p>Enforcement data published under Taiwan's Fraud Crime Hazard Prevention Act (詐欺犯罪危害防制條例): the National Police Agency's registry of fraud websites whose DNS resolution was suspended under Article 42, aggregated to blocked-site counts per month × official site category (網站性質 — labels kept in the original Chinese). Google, LINE and TikTok also disclose how they respond to fraud reports under the Act.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -710,7 +718,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── Platform statutory reports ─────────────────────────────── -->
   <section class="data-section">
     <h2>Platform statutory reports</h2>
-    <p class="sub">The designated ad platforms' first fraud-prevention transparency reports under the Act: government notifications received and ads, URLs and accounts actioned. Each platform reports over its own coverage window, so figures are not comparable across platforms.</p>
+    <p class="sub">Each platform lists government notifications and actions on ads, URLs and accounts. The newest period appears first for each platform. Check the dates before comparing figures across platforms.</p>
     <div class="results" id="platformReports" aria-busy="true">
       <div class="results-loading">Loading…</div>
     </div>
@@ -720,7 +728,7 @@ display: flex; align-items: center; justify-content: space-between;
 </main>
 
 <footer>
-  <p>Source: National Police Agency Article 42 DNS-suspension registry, via Taiwan's open-data portal (<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw dataset 176455</a>). Platform statutory reports: Google, LINE and TikTok (2025 first round; sources archived in the data repository). Data via <a href="/api">Transparency Report API</a> · <a href="/methodology">Methodology</a> · <a href="/api-key">API key</a> · <a href="/privacy">Privacy</a></p>
+  <p>Source: National Police Agency Article 42 DNS-suspension registry, via Taiwan's open-data portal (<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw dataset 176455</a>). Platform statutory reports: Google, LINE and TikTok (sources archived in the data repository). Data via <a href="/api">Transparency Report API</a> · <a href="/methodology">Methodology</a> · <a href="/api-key">API key</a> · <a href="/privacy">Privacy</a></p>
   <p class="provenance" id="provenance" hidden><span class="prov-label">Snapshot:</span> <span id="prov-snap"></span> · <span class="prov-label">Cite as:</span> <span id="prov-cite"></span></p>
 </footer>
 
@@ -966,6 +974,7 @@ display: flex; align-items: center; justify-content: space-between;
     METRIC_INFO.forEach(function (m, i) { order[m[0]] = i; });
     rows = rows.slice().sort(function (a, b) {
       if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] > b[1] ? -1 : 1;
       var oa = order[a[2]] != null ? order[a[2]] : 999;
       var ob = order[b[2]] != null ? order[b[2]] : 999;
       return oa - ob;
@@ -1008,7 +1017,7 @@ display: flex; align-items: center; justify-content: space-between;
 
     // Platform statutory reports: every reported figure, publisher by publisher.
     try {
-      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"}],"max_count":60});
+      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"},{"field_name":"period","order":"desc"}],"max_count":500});
       renderPlatformReports(d3.rows || []);
     } catch (err) {
       showError('platformReports', "Failed to load platform reports: " + err.message);

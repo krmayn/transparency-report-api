@@ -385,6 +385,14 @@ display: flex; align-items: center; justify-content: space-between;
       Korea — Network Act
     </a>
 
+    <a href="/brazil-eca" class="nav-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M8 1.7 2.7 3.6v4.2c0 3.2 2.5 5.2 5.3 6.5 2.8-1.3 5.3-3.3 5.3-6.5V3.6Z" stroke-linejoin="round"/>
+        <path d="m5.6 7.8 1.7 1.8 3.1-3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Brazil · ECA Digital
+    </a>
+
     <a href="/taiwan" class="nav-item">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
         <path d="M8 2.1 14.6 13.4H1.4L8 2.1z" stroke-linejoin="round"/>
@@ -660,7 +668,7 @@ display: flex; align-items: center; justify-content: space-between;
   <header>
     <span class="badge">EU · DSA Transparency Database · Monthly · 2023 –</span>
     <h1>EU DSA — Statements of Reasons</h1>
-    <p>Under the EU <strong>Digital Services Act</strong>, every content-moderation decision an in-scope platform takes must be filed to the <a href="https://transparency.dsa.ec.europa.eu/" target="_blank" rel="noopener noreferrer">DSA Transparency Database</a> as an individual <strong>Statement of Reasons</strong> (SoR) — what was restricted, on what ground, and how. The raw database is enormous (billions of SoRs, ~4&nbsp;TB of daily dumps), so this page serves a compact <strong>re-aggregation</strong> — built with the European Commission's own <a href="https://code.europa.eu/dsa/transparency-database/dsa-tdb" target="_blank" rel="noopener noreferrer"><code>dsa-tdb</code></a> toolbox — of how many SoRs each platform filed per month, cut by category, decision ground, automation and source. Volumes are dominated by a few marketplaces (Google Shopping product delistings run to hundreds of millions a month), so <strong>pin a <code>section</code> and usually a <code>platform</code> before aggregating</strong>. Top 60 platforms by volume (≈99.97% of all SoRs); coverage Sept 2023 onward.</p>
+    <p>Under the EU <strong>Digital Services Act</strong>, every content-moderation decision an in-scope platform takes must be filed to the <a href="https://transparency.dsa.ec.europa.eu/" target="_blank" rel="noopener noreferrer">DSA Transparency Database</a> as an individual <strong>Statement of Reasons</strong> (SoR) — what was restricted, on what ground, and how. The raw database is enormous (billions of SoRs, ~4&nbsp;TB of daily dumps), so this page serves a compact <strong>re-aggregation</strong> — built with the European Commission's own <a href="https://code.europa.eu/dsa/transparency-database/dsa-tdb" target="_blank" rel="noopener noreferrer"><code>dsa-tdb</code></a> toolbox — of how many SoRs each platform filed per month, cut by category, decision ground, automation and source. Volumes are dominated by a few marketplaces (Google Shopping product delistings run to hundreds of millions a month), so <strong>pin a <code>section</code> and usually a <code>platform</code> before aggregating</strong>. Coverage starts in September 2023 and includes all platforms in the monthly aggregates.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -672,7 +680,7 @@ display: flex; align-items: center; justify-content: space-between;
 
       <div class="chart-card wide">
         <h3>Statements of Reasons filed per month</h3>
-        <p class="chart-sub">Total SoRs filed to the DSA Transparency Database each month across the top 60 platforms — the overall volume of DSA content-moderation decisions.</p>
+        <p class="chart-sub">Total SoRs filed to the DSA Transparency Database each month across all platforms in the monthly aggregates.</p>
         <div class="chart-loading" id="total-loading">Loading…</div>
         <canvas id="chart-total" height="150" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-total-table" class="sr-only"></div>
@@ -785,6 +793,22 @@ display: flex; align-items: center; justify-content: space-between;
     });
     var d = await r.json();
     if (!r.ok) throw new Error(d.detail || "HTTP " + r.status);
+    // The latest platform breakdowns can exceed the public page limit.
+    // Retain intentional top-N limits on the ranking queries.
+    if (body.group_by.includes("platform") && body.group_by.includes("category") ||
+        body.max_count >= 500) {
+      while (d.truncated) {
+        const next = await fetch('/api/explore', {
+          method: 'POST', headers: {'Content-Type':'application/json'},
+          body: JSON.stringify({...body, offset:d.rows.length}),
+        });
+        if (!next.ok) throw new Error("HTTP " + next.status);
+        const page = await next.json();
+        if (!page.rows.length) throw new Error("Empty continuation page");
+        d.rows.push(...page.rows);
+        d.truncated = page.truncated;
+      }
+    }
     return d;
   }
 
@@ -983,13 +1007,13 @@ display: flex; align-items: center; justify-content: space-between;
   function sec(s) { return { "operation": "EQ", "field_name": "section", "field_values": [s] }; }
   function per(p) { return { "operation": "EQ", "field_name": "period", "field_values": [p] }; }
   var SUMV = [{ "function": "SUM", "field_name": "value", "alias": "value" }];
-  function MONTHLY_TOTAL_Q() { return { "table": "dsa_tdb_metrics", "query": { "and": [sec("totals")] }, "group_by": ["period"], "aggregates": SUMV, "sort": [{ "field_name": "period", "order": "asc" }], "max_count": 200 }; }
+  function MONTHLY_TOTAL_Q() { return { "table": "dsa_tdb_metrics", "query": { "and": [sec("totals")] }, "group_by": ["period"], "aggregates": SUMV, "sort": [{ "field_name": "period", "order": "asc" }], "max_count": 500 }; }
   function TOP_PLAT_Q() { return { "table": "dsa_tdb_metrics", "query": { "and": [sec("totals")] }, "group_by": ["platform"], "aggregates": SUMV, "sort": [{ "field_name": "value", "order": "desc" }], "max_count": 6 }; }
   function PLAT_SERIES_Q(names) { return { "table": "dsa_tdb_metrics", "query": { "and": [sec("totals"), { "operation": "IN", "field_name": "platform", "field_values": names }] }, "group_by": ["period", "platform"], "aggregates": SUMV, "sort": [{ "field_name": "period", "order": "asc" }], "max_count": 2000 }; }
   function CAT_LATEST_Q(p) { return { "table": "dsa_tdb_metrics", "query": { "and": [sec("by_category"), per(p)] }, "group_by": ["category"], "aggregates": SUMV, "sort": [{ "field_name": "value", "order": "desc" }], "max_count": 30 }; }
   function GROUND_MONTHLY_Q() { return { "table": "dsa_tdb_metrics", "query": { "and": [sec("by_decision_ground")] }, "group_by": ["period", "category"], "aggregates": SUMV, "sort": [{ "field_name": "period", "order": "asc" }], "max_count": 400 }; }
   function BY_PLAT_Q(section, p) { return { "table": "dsa_tdb_metrics", "query": { "and": [sec(section), per(p)] }, "group_by": ["platform", "category"], "aggregates": SUMV, "sort": [{ "field_name": "value", "order": "desc" }], "max_count": 400 }; }
-  function TOT_LATEST_Q(p) { return { "table": "dsa_tdb_metrics", "query": { "and": [sec("totals"), per(p)] }, "group_by": ["platform"], "aggregates": SUMV, "sort": [{ "field_name": "value", "order": "desc" }], "max_count": 200 }; }
+  function TOT_LATEST_Q(p) { return { "table": "dsa_tdb_metrics", "query": { "and": [sec("totals"), per(p)] }, "group_by": ["platform"], "aggregates": SUMV, "sort": [{ "field_name": "value", "order": "desc" }], "max_count": 500 }; }
 
   // ── Load ──────────────────────────────────────────────────────────────────
   async function load() {

@@ -1,6 +1,6 @@
 name: Re-vendor data
 
-# Keeps the vendored non-VLOP snapshots and California AB 587 corpus in sync
+# Keeps the vendored report snapshots and filing catalogues in sync
 # with the upstream dsa-transparency-data repo. Runs nightly, on demand, or
 # instantly when the data repo dispatches a
 # `data-updated` event (see that repo's notify-revendor.yml). If anything
@@ -83,7 +83,5 @@ jobs:
             automated
             data
           add-paths: |
-            data/harmonised-reports.json
-            data/report-locations.csv
-            data/ca-ab587-reports.csv
-            data/ca-ab587-narratives.json
+            data/*.json
+            data/*.csv

@@ -659,7 +659,7 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">LinkedIn · 半期ごと · 2015 – 2025</span>
+    <span class="badge">LinkedIn · 半期ごと · 2015年以降</span>
     <h1>LinkedIn 政府要請</h1>
     <p>LinkedIn が報告した政府要請。半期ごと：国別のメンバーデータ要請（要請件数、対象アカウント数、開示率）、米国の法的手続内訳（国家安全保障数値は<strong>レンジ値</strong>でのみ報告）、政府によるコンテンツ削除要請。tidy-long 形式のデータセット：各行はデータセット × 半期 × 国 × 指標で識別される1つの測定値です。割合は合計してはならず、レンジも合算できません。このページの各ビューは単一のデータセットと指標を固定しています。</p>
   </header>
@@ -669,6 +669,7 @@ display: flex; align-items: center; justify-content: space-between;
   <section class="data-section" aria-label="Charts">
     <h2>トレンド</h2>
     <p class="sub">報告された数値のインタラクティブ表示。各グラフにはスクリーンリーダー向けのテキスト代替があります。</p>
+    <p class="sub" id="period-note" hidden>2026年上半期は会員データの要請のみを掲載しています。LinkedIn の米国内訳とコンテンツ削除の表には年の表記に食い違いがあります。</p>
     <div class="chart-grid">
 
       <div class="chart-card wide">
@@ -964,6 +965,11 @@ display: flex; align-items: center; justify-content: space-between;
   function USA_Q() { return {"table":"linkedin_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["us_breakdown"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
 
   function renderCharts(req, cty, rem, usa) {
+    function h1(row) { return row[0] === '2026-H1'; }
+    document.getElementById('period-note').hidden = !(
+      req.rows.some(h1) && rem.rows.length && usa.rows.length &&
+      !rem.rows.some(h1) && !usa.rows.some(h1)
+    );
     if (!req.rows.length) { emptyChart('req-loading'); } else {
       srTable('chart-req-table', ["半期", "要請件数"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));

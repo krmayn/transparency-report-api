@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Refresh the vendored dataset snapshots from the canonical source in the sibling
-# krMaynard.github.io repo. The snapshots are what the Docker image is seeded from
-# at build time, so run this whenever the upstream datasets change, then commit.
+# Refresh the vendored dataset snapshots from the sibling archive. An explicit second
+# input is required to replace Google’s independently collected export.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-data_dir="$here/../krMaynard.github.io/data"
+data_dir="$here/../dsa-transparency-data"
 
 vlop_src="${1:-$data_dir/vlop-dsa.json}"
-gr_src="${2:-$data_dir/google-government-removals.json}"
+gr_src="${2:-}"
 
 if [[ ! -f "$vlop_src" ]]; then
   echo "Source dataset not found: $vlop_src" >&2
@@ -25,5 +24,5 @@ if [[ -f "$gr_src" ]]; then
   cp "$gr_src" "$here/data/google-government-removals.json"
   echo "Updated data/google-government-removals.json from $gr_src ($(wc -c <"$here/data/google-government-removals.json") bytes)."
 else
-  echo "(skipping google-government-removals.json — not found: $gr_src)"
+  echo "(keeping existing Google removals snapshot)"
 fi

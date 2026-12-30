@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Taiwan · Monatlich · 2025 – 2026</span>
+    <span class="badge">Taiwan · Monatliche Polizeidaten · Jahresberichte</span>
     <h1>Daten zum Anti-Betrugs-Gesetz Taiwans</h1>
-    <p>Vollzugsdaten, veröffentlicht nach Taiwans Gesetz zur Verhütung von Schäden durch Betrugsdelikte (詐欺犯罪危害防制條例): das Register der Nationalen Polizeibehörde über Betrugswebsites, deren DNS-Auflösung nach Artikel 42 ausgesetzt wurde, aggregiert zu Zählungen gesperrter Sites pro Monat × offizieller Site-Kategorie (網站性質 — Bezeichnungen im chinesischen Original belassen). Der Datensatz ist nach Herausgeber indiziert: Die ersten gesetzlichen Anti-Betrugs-Transparenzberichte der benannten Plattformen (Google, LINE, TikTok — Metas Bericht ist noch nicht abrufbar) erscheinen nun unten neben dem Polizei-Datenstrom.</p>
+    <p>Vollzugsdaten, veröffentlicht nach Taiwans Gesetz zur Verhütung von Schäden durch Betrugsdelikte (詐欺犯罪危害防制條例): das Register der Nationalen Polizeibehörde über Betrugswebsites, deren DNS-Auflösung nach Artikel 42 ausgesetzt wurde, aggregiert zu Zählungen gesperrter Sites pro Monat × offizieller Site-Kategorie (網站性質 — Bezeichnungen im chinesischen Original belassen). Der Datensatz ist nach Herausgeber indiziert: Die gesetzlichen Anti-Betrugs-Transparenzberichte der benannten Plattformen (Google, LINE, TikTok — Metas Bericht ist noch nicht abrufbar) erscheinen nun unten neben dem Polizei-Datenstrom.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -711,7 +711,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── Gesetzliche Plattformberichte ─────────────────────────────── -->
   <section class="data-section">
     <h2>Gesetzliche Plattformberichte</h2>
-    <p class="sub">Die ersten Anti-Betrugs-Transparenzberichte der benannten Werbeplattformen nach dem Gesetz: eingegangene Behördenmeldungen sowie bearbeitete Anzeigen, URLs und Konten. Jede Plattform berichtet über ihr eigenes Zeitfenster — die Zahlen sind zwischen Plattformen nicht vergleichbar.</p>
+    <p class="sub">Die Anti-Betrugs-Transparenzberichte der benannten Werbeplattformen nach dem Gesetz: eingegangene Behördenmeldungen sowie bearbeitete Anzeigen, URLs und Konten. Jede Plattform berichtet über ihr eigenes Zeitfenster — die Zahlen sind zwischen Plattformen nicht vergleichbar.</p>
     <div class="results" id="platformReports" aria-busy="true">
       <div class="results-loading">Wird geladen…</div>
     </div>
@@ -721,7 +721,7 @@ display: flex; align-items: center; justify-content: space-between;
 </main>
 
 <footer>
-  <p>Quelle: Artikel-42-DNS-Sperrregister der Nationalen Polizeibehörde, über Taiwans Open-Data-Portal (<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw, Datensatz 176455</a>). Gesetzliche Plattformberichte: Google, LINE und TikTok (erste Runde 2025; Quellen im Datenrepository archiviert). Daten über die <a href="/api">Transparency Report API</a> · <a href="/de/methodology">Methodik</a> · <a href="/de/api-key">API-Schlüssel</a> · <a href="/de/privacy">Datenschutz</a></p>
+  <p>Quelle: Artikel-42-DNS-Sperrregister der Nationalen Polizeibehörde, über Taiwans Open-Data-Portal (<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw, Datensatz 176455</a>). Gesetzliche Plattformberichte: Google, LINE und TikTok (Quellen im Datenrepository archiviert). Daten über die <a href="/api">Transparency Report API</a> · <a href="/de/methodology">Methodik</a> · <a href="/de/api-key">API-Schlüssel</a> · <a href="/de/privacy">Datenschutz</a></p>
   <p class="provenance" id="provenance" hidden><span class="prov-label">Momentaufnahme:</span> <span id="prov-snap"></span> · <span class="prov-label">Zitieren als:</span> <span id="prov-cite"></span></p>
 </footer>
 
@@ -967,6 +967,7 @@ display: flex; align-items: center; justify-content: space-between;
     METRIC_INFO.forEach(function (m, i) { order[m[0]] = i; });
     rows = rows.slice().sort(function (a, b) {
       if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] > b[1] ? -1 : 1;
       var oa = order[a[2]] != null ? order[a[2]] : 999;
       var ob = order[b[2]] != null ? order[b[2]] : 999;
       return oa - ob;
@@ -1009,7 +1010,7 @@ display: flex; align-items: center; justify-content: space-between;
 
     // Gesetzliche Plattformberichte: every reported figure, publisher by publisher.
     try {
-      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"}],"max_count":60});
+      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"},{"field_name":"period","order":"desc"}],"max_count":500});
       renderPlatformReports(d3.rows || []);
     } catch (err) {
       showError('platformReports', "Plattformberichte konnten nicht geladen werden: " + err.message);

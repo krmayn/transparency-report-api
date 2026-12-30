@@ -1,0 +1,10 @@
+[Unit]
+Description=Check which transparency reports are due
+
+[Timer]
+OnCalendar=*-*-* 06:37:00 UTC
+Persistent=true
+RandomizedDelaySec=15min
+
+[Install]
+WantedBy=timers.target

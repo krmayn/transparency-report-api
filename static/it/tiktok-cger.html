@@ -650,9 +650,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">TikTok · Volontario · Trimestrale · 2020 – 2026</span>
+    <span class="badge">TikTok · Volontario · Trimestrale · Dal 2020</span>
     <h1>TikTok — Report sull'applicazione delle Linee guida della community</h1>
-    <p>Il principale report di trasparenza <strong>volontario</strong> di TikTok: quanti contenuti che violano le regole ha rimosso, con quanta proattività e rapidità, ogni trimestre dal 3° trimestre 2020. Distinto dal report <strong>DSA</strong> obbligatorio di TikTok e dalle sue divulgazioni di <strong>richieste governative / legali</strong> (entrambe qui separate), il CGER è l'analogo TikTok del report di Meta sull'applicazione degli Standard della community. Metricahe principali: <strong>totale video rimossi</strong> (più account, commenti, engagement falso, LIVE), il <strong>tasso proattivo di rimozione</strong> (quota rimossa prima di qualsiasi segnalazione), la <strong>rapidità di rimozione</strong> (prima di qualsiasi visualizzazione / entro 24 ore) e i <strong>video ripristinati</strong>. Un set di dati tidy-long: ogni riga è un valore misurato identificato da periodo × metrica × policy × attività di moderazione. I tassi sono frazioni di 1 (mai sommati); le suddivisioni <code>policy</code> e <code>task</code> includono un totale <code>All</code>, quindi questa pagina mostra un grano alla volta. Solo cifre globali.</p>
+    <p>Il principale report di trasparenza <strong>volontario</strong> di TikTok: quanti contenuti che violano le regole ha rimosso, con quanta proattività e rapidità, ogni trimestre dal 3° trimestre 2020. Distinto dal report <strong>DSA</strong> obbligatorio di TikTok e dalle sue divulgazioni di <strong>richieste governative / legali</strong> (entrambe qui separate), il CGER è l'analogo TikTok del report di Meta sull'applicazione degli Standard della community. Metricahe principali: <strong>totale video rimossi</strong> (più account, commenti, engagement falso, LIVE), il <strong>tasso proattivo di rimozione</strong> (quota rimossa prima di qualsiasi segnalazione), la <strong>rapidità di rimozione</strong> (prima di qualsiasi visualizzazione / entro 24 ore) e i <strong>video ripristinati</strong>. Un set di dati tidy-long: ogni riga è un valore misurato identificato da periodo × metrica × policy × attività di moderazione. I tassi sono frazioni di 1 (mai sommati); le suddivisioni <code>policy</code> e <code>task</code> includono un totale <code>All</code>, quindi questa pagina mostra un grano alla volta.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -660,11 +660,12 @@ display: flex; align-items: center; justify-content: space-between;
   <section class="data-section" aria-label="Charts">
     <h2>Tendenze</h2>
     <p class="sub">Viste interattive delle cifre dichiarate. Ogni grafico ha un'alternativa testuale per gli screen reader.</p>
+    <p class="sub"><strong>Dal terzo trimestre 2026 TikTok esclude gli Stati Uniti dai dati globali. Questo può spiegare variazioni rispetto ai trimestri precedenti.</strong></p>
     <div class="chart-grid">
 
       <div class="chart-card wide">
         <h3>Totale video rimossi per trimestre</h3>
-        <p class="chart-sub">Video che TikTok ha rimosso per violazioni delle Linee guida della community ogni trimestre, a livello globale.</p>
+        <p class="chart-sub">Video rimossi da TikTok ogni trimestre per violazioni delle Linee guida della community.</p>
         <div class="chart-loading" id="vids-loading">Caricamento…</div>
         <canvas id="chart-vids" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-vids-table" class="sr-only"></div>
@@ -692,7 +693,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── Removal speed & proactivity table ──────────────────────── -->
   <section class="data-section">
     <h2>Rapidità di rimozione e proattività (ultimo trimestre)</h2>
-    <p class="sub">I tassi globali di qualità della rimozione di TikTok nel trimestre più recente. Frazioni di 1, mostrate come percentuali — non sommarle.</p>
+    <p class="sub">I tassi di qualità della rimozione di TikTok nel trimestre più recente. Frazioni di 1, mostrate come percentuali — non sommarle.</p>
     <div class="results" id="rateTable" aria-busy="true">
       <div class="results-loading">Caricamento…</div>
     </div>
@@ -958,8 +959,8 @@ display: flex; align-items: center; justify-content: space-between;
   ];
   function VIDS_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"EQ","field_name":"metric","field_values":["Total videos removed"]}].concat(ALL_GRAIN)},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":60}; }
   function PRO_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"EQ","field_name":"metric","field_values":["Proactive removal rate"]}].concat(ALL_GRAIN)},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":60}; }
-  function POL_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"EQ","field_name":"metric","field_values":["Total videos removed"]},{"operation":"EQ","field_name":"policy_type","field_values":["Policy"]},{"operation":"EQ","field_name":"task_type","field_values":["All"]},{"operation":"EQ","field_name":"task","field_values":["All"]}]},"group_by":["period","issue"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":600}; }
-  function RATES_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"IN","field_name":"metric","field_values":["Proactive removal rate","Removal rate before any views","Removal rate within 24 hours"]}].concat(ALL_GRAIN)},"group_by":["period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":300}; }
+  function POL_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"EQ","field_name":"metric","field_values":["Total videos removed"]},{"operation":"EQ","field_name":"policy_type","field_values":["Policy"]},{"operation":"EQ","field_name":"task_type","field_values":["All"]},{"operation":"EQ","field_name":"task","field_values":["All"]}]},"group_by":["period","issue"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"desc"}],"max_count":600}; }
+  function RATES_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"IN","field_name":"metric","field_values":["Proactive removal rate","Removal rate before any views","Removal rate within 24 hours"]}].concat(ALL_GRAIN)},"group_by":["period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"desc"}],"max_count":300}; }
 
   // Given rows [period, key, n], keep only the latest period and return
   // [{area, value}] sorted by value descending.

@@ -385,6 +385,14 @@ display: flex; align-items: center; justify-content: space-between;
       Korea — Network Act
     </a>
 
+    <a href="/brazil-eca" class="nav-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M8 1.7 2.7 3.6v4.2c0 3.2 2.5 5.2 5.3 6.5 2.8-1.3 5.3-3.3 5.3-6.5V3.6Z" stroke-linejoin="round"/>
+        <path d="m5.6 7.8 1.7 1.8 3.1-3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Brazil · ECA Digital
+    </a>
+
     <a href="/taiwan" class="nav-item">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
         <path d="M8 2.1 14.6 13.4H1.4L8 2.1z" stroke-linejoin="round"/>
@@ -658,7 +666,7 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Google · Half-yearly · 2009 – 2025</span>
+    <span class="badge">Google · Half-yearly · Since 2009</span>
     <h1>Google User Data Requests</h1>
     <p>Google's reported government requests for user information, from the Transparency Report bulk export: requests, accounts and the share of requests where some data was disclosed, per country × legal process, plus the diplomatic/MLAT slice, Enterprise Cloud (GCP and Google Workspace) requests, and the US national-security figures (FISA and National Security Letters), which are reportable only as <strong>banded ranges</strong>. A tidy-long dataset: each row is one measured value identified by dataset × half-year × country × legal process × metric. Ranges are not additive and percentages must never be summed — and 2012 H2 – 2014 H1 report an 'All' aggregate alongside the per-process split — the charts below pick the correct grain for each view (the two grains are disjoint, so the global totals sum both).</p>
   </header>
@@ -671,8 +679,8 @@ display: flex; align-items: center; justify-content: space-between;
     <div class="chart-grid">
 
       <div class="chart-card wide">
-        <h3>Global requests for user data</h3>
-        <p class="chart-sub">Requests received worldwide per half-year. Google filed early periods as an 'All'-process aggregate and later ones as a per-process split — the two grains never overlap for the same country and period, so their sum is the exact global total.</p>
+        <h3>Global requests for disclosure of user data</h3>
+        <p class="chart-sub">Disclosure requests by half-year since H2 2009. This chart excludes preservation requests. The country and legal process charts include them. We omit periods with fewer than half as many country and legal process entries as the previous period shown. <span id="partial-uk" hidden>H1 2026 currently includes only 65 UK requests under CLOUD Act - IPA CDRs. These remain available in the API.</span></p>
         <div class="chart-loading" id="req-loading">Loading…</div>
         <canvas id="chart-req" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-req-table" class="sr-only"></div>
@@ -956,17 +964,27 @@ display: flex; align-items: center; justify-content: space-between;
 
   // Chart queries. Filter values are dataset codes, so the localization
   // generator's prose find/replace can never rewrite them.
-  // The 'All' legal-process grain and the per-process split are DISJOINT
-  // complements: no (country, period) carries both (during 2012 H2 – 2014 H1
-  // only the US is split; every other country files only 'All'). So the true
-  // global total is the unfiltered sum across both grains — filtering either
-  // grain out drops real volume.
-  function REQ_TOTAL_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["global"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
+  // Older All-process rows and process-level rows cover disjoint filings.
+  // Only the global disclosure trend excludes separately reported preservation requests.
+  function REQ_TOTAL_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["global"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}],"not":[{"operation":"EQ","field_name":"legal_process","field_values":["Preservation Requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"},{"function":"COUNT","field_name":"value_low","alias":"entries"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
   function CTY_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["global"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["country"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"n","order":"desc"}],"max_count":10}; }
   function PRC_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["global"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}],"not":[{"operation":"EQ","field_name":"legal_process","field_values":["All"]}]},"group_by":["legal_process"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"n","order":"desc"}],"max_count":15}; }
   function NSL_Q() { return {"table":"google_userdata_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["us_nsl"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"lo"},{"function":"SUM","field_name":"value_high","alias":"hi"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
 
   function renderCharts(reqTotal, cty, prc, nsl) {
+    // Google sometimes publishes a single legal process before the broader release.
+    // Count country/process entries, not requests, so real volume drops stay visible.
+    var previousEntries = 0;
+    reqTotal.rows = reqTotal.rows.filter(function (row) {
+      if (row[2] < previousEntries / 2) {
+        if (row[0] === '2026-H1' && row[1] === 65 && row[2] === 1) {
+          document.getElementById('partial-uk').hidden = false;
+        }
+        return false;
+      }
+      previousEntries = row[2];
+      return true;
+    });
     if (!reqTotal.rows.length) { emptyChart('req-loading'); } else {
       var lbl = "Requests received";
       srTable('chart-req-table', ["Half-year", lbl],

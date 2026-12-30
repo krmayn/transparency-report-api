@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Taiwan · Mensile · 2025 – 2026</span>
+    <span class="badge">Taiwan · Dati mensili della polizia · Relazioni annuali</span>
     <h1>Dati della legge antifrode di Taiwan</h1>
-    <p>Dati di applicazione pubblicati ai sensi della legge taiwanese sulla prevenzione dei danni da reati di frode (詐欺犯罪危害防制條例): il registro dell'Agenzia nazionale di polizia dei siti web fraudolenti la cui risoluzione DNS è stata sospesa ai sensi dell'articolo 42, aggregato in conteggi di siti bloccati per mese × categoria ufficiale del sito (網站性質 — etichette mantenute nel cinese originale). Il set di dati è indicizzato per editore: i primi report di trasparenza antifrode obbligatori delle piattaforme designate (Google, LINE, TikTok — quello di Meta non è ancora recuperabile) compaiono ora accanto al flusso di polizia qui sotto.</p>
+    <p>Dati di applicazione pubblicati ai sensi della legge taiwanese sulla prevenzione dei danni da reati di frode (詐欺犯罪危害防制條例): il registro dell'Agenzia nazionale di polizia dei siti web fraudolenti la cui risoluzione DNS è stata sospesa ai sensi dell'articolo 42, aggregato in conteggi di siti bloccati per mese × categoria ufficiale del sito (網站性質 — etichette mantenute nel cinese originale). Il set di dati è indicizzato per editore: i report di trasparenza antifrode obbligatori delle piattaforme designate (Google, LINE, TikTok — quello di Meta non è ancora recuperabile) compaiono ora accanto al flusso di polizia qui sotto.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -711,7 +711,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── Report obbligatori delle piattaforme ─────────────────────────────── -->
   <section class="data-section">
     <h2>Report obbligatori delle piattaforme</h2>
-    <p class="sub">I primi report di trasparenza antifrode delle piattaforme pubblicitarie designate ai sensi della legge: notifiche governative ricevute e annunci, URL e account oggetto di provvedimenti. Ogni piattaforma copre una propria finestra temporale, quindi le cifre non sono comparabili tra piattaforme.</p>
+    <p class="sub">I report di trasparenza antifrode delle piattaforme pubblicitarie designate ai sensi della legge: notifiche governative ricevute e annunci, URL e account oggetto di provvedimenti. Ogni piattaforma copre una propria finestra temporale, quindi le cifre non sono comparabili tra piattaforme.</p>
     <div class="results" id="platformReports" aria-busy="true">
       <div class="results-loading">Caricamento…</div>
     </div>
@@ -721,7 +721,7 @@ display: flex; align-items: center; justify-content: space-between;
 </main>
 
 <footer>
-  <p>Fonte: registro delle sospensioni DNS ex articolo 42 dell'Agenzia nazionale di polizia, tramite il portale open data di Taiwan (<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw, set di dati 176455</a>). Report obbligatori delle piattaforme: Google, LINE e TikTok (prima tornata 2025; fonti archiviate nel repository dei dati). Dati tramite la <a href="/api">Transparency Report API</a> · <a href="/it/methodology">Metodologia</a> · <a href="/it/api-key">Chiave API</a> · <a href="/it/privacy">Privacy</a></p>
+  <p>Fonte: registro delle sospensioni DNS ex articolo 42 dell'Agenzia nazionale di polizia, tramite il portale open data di Taiwan (<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw, set di dati 176455</a>). Report obbligatori delle piattaforme: Google, LINE e TikTok (fonti archiviate nel repository dei dati). Dati tramite la <a href="/api">Transparency Report API</a> · <a href="/it/methodology">Metodologia</a> · <a href="/it/api-key">Chiave API</a> · <a href="/it/privacy">Privacy</a></p>
   <p class="provenance" id="provenance" hidden><span class="prov-label">Istantanea:</span> <span id="prov-snap"></span> · <span class="prov-label">Citare come:</span> <span id="prov-cite"></span></p>
 </footer>
 
@@ -967,6 +967,7 @@ display: flex; align-items: center; justify-content: space-between;
     METRIC_INFO.forEach(function (m, i) { order[m[0]] = i; });
     rows = rows.slice().sort(function (a, b) {
       if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] > b[1] ? -1 : 1;
       var oa = order[a[2]] != null ? order[a[2]] : 999;
       var ob = order[b[2]] != null ? order[b[2]] : 999;
       return oa - ob;
@@ -1009,7 +1010,7 @@ display: flex; align-items: center; justify-content: space-between;
 
     // Report obbligatori delle piattaforme: every reported figure, publisher by publisher.
     try {
-      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"}],"max_count":60});
+      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"},{"field_name":"period","order":"desc"}],"max_count":500});
       renderPlatformReports(d3.rows || []);
     } catch (err) {
       showError('platformReports', "Impossibile caricare i report delle piattaforme: " + err.message);

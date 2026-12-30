@@ -4,6 +4,7 @@ Builds a small VLOP-DSA-shaped SQLite DB (via seed.build_db, the same code path
 the real seed uses) and sets DB_PATH/API_KEYS_JSON env vars so main.py picks
 them up at module-level import time, which happens after this file is loaded.
 """
+import json
 import os
 import tempfile
 
@@ -177,6 +178,9 @@ _KOREA_FIXTURE = {
     ],
 }
 seed.build_korea_db(_KOREA_FIXTURE, _DB)
+
+with open(os.path.join(seed.HERE, "data", "brazil-eca.json"), encoding="utf-8") as _eca:
+    seed.build_brazil_eca_db(json.load(_eca), _DB)
 
 # A small slice of the Taiwan Anti-Fraud dataset (taiwan-anti-fraud.json shape).
 # [publisher, period, section, category, metric, unit, value]

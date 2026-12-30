@@ -19,7 +19,8 @@ demo.db
 test_api.py
 conftest.py
 demo.py
-scripts/
+scripts/*
+!scripts/report_sources.py
 docs/
 *.md
 .env

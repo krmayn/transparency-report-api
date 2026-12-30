@@ -61,7 +61,10 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
 from collections.abc import Callable
+from functools import lru_cache
 from typing import Any, Literal
+
+from scripts.report_sources import COVERAGE, SOURCES
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -1036,7 +1039,7 @@ TABLES: dict[str, TableSpec] = {
         {},
     ),
     "gr_removals": TableSpec(
-        "Google Government Removal Requests — requests from governments worldwide to remove content from Google products (2011–2025), by period × country × requestor type × product × reason.",
+        "Google Government Removal Requests — requests from governments worldwide to remove content from Google products since 2011, by period × country × requestor type × product × reason.",
         f"FROM gr_removals f {_J_GR_PER} {_J_GR_CTY} {_J_GR_REQ} {_J_GR_PRD} {_J_GR_RSN}",
         {
             "period":       "per.name",
@@ -1197,6 +1200,22 @@ TABLES: dict[str, TableSpec] = {
             "page": "f.page",
         },
         {"value": "f.value"},
+    ),
+    "brazil_eca_reports": TableSpec(
+        "Brazil ECA Digital (Lei 15.211/2025, Art. 31). One row per filing indexed by ANPD. "
+        "Period identifies the reporting cycle. Check coverage for the dates each provider used.",
+        "FROM brazil_eca_reports f",
+        {k: "f." + k for k in ("platform", "period", "coverage", "document_id", "source_url")},
+        {},
+    ),
+    "brazil_eca_metrics": TableSpec(
+        "Brazil ECA Digital. ANPD chart cells and selected reported complaints and moderation "
+        "figures from the annexes. Read response alongside value. The provider can be null for "
+        "summary cells. Categories and populations overlap and reporting windows vary.",
+        "FROM brazil_eca_metrics f",
+        {k: "f." + k for k in ("period", "platform", "section", "chart_id", "title", "figure",
+                               "category", "metric", "response", "source_url")},
+        {"value": "f.value", "base": "f.base"},
     ),
     "taiwan_metrics": TableSpec(
         "Taiwan Anti-Fraud Act (詐欺犯罪危害防制條例) transparency data — two streams. (1) The National Police Agency's Article 42 enforcement stream (publisher 'NPA-165', section 'dns_blocked_sites'): fraud websites whose DNS resolution was suspended, aggregated to sites-blocked counts per month × official site-category (網站性質, e.g. 金融保險/電子商務/釣魚網站). (2) The designated ad platforms' statutory 詐欺防制計畫透明度報告 (publishers 'Google'/'LINE'/'TikTok'; Meta's not yet retrievable): Art. 32/33 notification and enforcement statistics in section 'afa_transparency_report', plus TikTok's voluntary proactive figures in 'platform_enforcement'; platform periods are coverage windows ('YYYY-MM..YYYY-MM'), not months. A tidy-long table: one row per measured value, identified by publisher × period × section × category × metric. Pin a section AND a metric before aggregating — requests ≠ URLs ≠ accounts, and some platform metrics are parts/subsets of others.",
@@ -1395,7 +1414,7 @@ TABLES: dict[str, TableSpec] = {
         },
     ),
     "tiktok_cger_metrics": TableSpec(
-        "TikTok Community Guidelines Enforcement Report (CGER) — TikTok's flagship VOLUNTARY content-moderation transparency report (distinct from its law-mandated DSA report and its government/legal-request disclosures), quarterly 2020 Q3 → 2026 Q1, the Global cut. One row per measured value, identified by period × metric × policy_type × issue × task_type × task. 25 metrics: Total videos removed, Videos/Comments/Accounts removed, Fake accounts/followers/likes removed & prevented, LIVE suspensions/restores, Videos restored (counts); and Proactive removal rate, Removal rate before any views, Removal rate within 24 hours, Category share, Percentage of user reports actioned, Video/Comment removal rates (rates, a FRACTION OF 1 like 0.944 = 94.4%). 'unit' is 'count' or 'rate' — never SUM rates. The 'policy_type'/'issue' and 'task_type'/'task' pairs each carry an 'All' total alongside the breakdown rows, so summing a breakdown together with its 'All' double-counts. Pin a metric before aggregating (metrics aren't comparable), and pick a single grain ('All' vs a breakdown). The Policy/Sub-policy grain is only populated from Q4 2025 on. Global figures only (per-country/language rows are excluded from this snapshot).",
+        "TikTok Community Guidelines Enforcement Report (CGER). From Q3 2026, global figures exclude the US. TikTok's flagship VOLUNTARY content-moderation transparency report (distinct from its law-mandated DSA report and its government/legal-request disclosures), quarterly 2020 Q3 → 2026 Q1, the Global cut. One row per measured value, identified by period × metric × policy_type × issue × task_type × task. 25 metrics: Total videos removed, Videos/Comments/Accounts removed, Fake accounts/followers/likes removed & prevented, LIVE suspensions/restores, Videos restored (counts); and Proactive removal rate, Removal rate before any views, Removal rate within 24 hours, Category share, Percentage of user reports actioned, Video/Comment removal rates (rates, a FRACTION OF 1 like 0.944 = 94.4%). 'unit' is 'count' or 'rate' — never SUM rates. The 'policy_type'/'issue' and 'task_type'/'task' pairs each carry an 'All' total alongside the breakdown rows, so summing a breakdown together with its 'All' double-counts. Pin a metric before aggregating (metrics aren't comparable), and pick a single grain ('All' vs a breakdown). The Policy/Sub-policy grain is only populated from Q4 2025 on. Global figures only (per-country/language rows are excluded from this snapshot).",
         "FROM tiktok_cger_metrics f",
         {
             "period":      "f.period",
@@ -1411,7 +1430,7 @@ TABLES: dict[str, TableSpec] = {
         },
     ),
     "google_userdata_metrics": TableSpec(
-        "Google government requests for user information — the biannual bulk export of Google's Transparency Report user-data section (2009-H2 onward): requests, accounts and percentage-disclosed per country × legal process (dataset 'global'), the diplomatic/MLAT slice, Enterprise Cloud (GCP / Google Workspace) requests, and the US national-security figures (FISA content / FISA non-content / NSLs), which are banded ranges (value_low != value_high, non-additive). A tidy-long table: one row per measured value. Caution: 2012-H2..2014-H1 report an 'All' legal_process aggregate alongside the per-process split — pin legal_process before summing, and never SUM percent rows.",
+        "Google government requests for user information. Check country coverage before comparing totals: the December 2026 export has only UK CLOUD Act data in the global series for 2026-H1. Source: the biannual bulk export of Google's Transparency Report user-data section (2009-H2 onward): requests, accounts and percentage-disclosed per country × legal process (dataset 'global'), the diplomatic/MLAT slice, Enterprise Cloud (GCP / Google Workspace) requests, and the US national-security figures (FISA content / FISA non-content / NSLs), which are banded ranges (value_low != value_high, non-additive). A tidy-long table: one row per measured value. Caution: 2012-H2..2014-H1 report an 'All' legal_process aggregate alongside the per-process split — pin legal_process before summing, and never SUM percent rows.",
         "FROM google_userdata_metrics f",
         {
             "dataset":           "f.dataset",
@@ -1473,7 +1492,7 @@ TABLES: dict[str, TableSpec] = {
         },
     ),
     "discord_metrics": TableSpec(
-        "Discord Transparency Reports — Trust & Safety enforcement and government/legal requests, per reporting period (quarterly 'YYYY-Qn' 2022-2023, half-yearly 'YYYY-Hn' 2024+). A tidy-long table walked from each report CSV's labelled sub-tables: one row per measured value, identified by section × category × metric × period. Sections include enforcement (accounts/servers/members actioned by policy category, accounts_disabled, servers_removed, appeals, reports, ncmec) and requests (us_gov_info_requests, international_government_information_requests, preservation_requests, emergency_requests — by country). `category` is the row dimension kept verbatim (a policy category, a country, a request type, or a month). `unit` is 'count' or 'percent' (an appeal/report rate carried as the reported percentage number — never SUM a percent). Pin a `section` AND a `metric` before aggregating: sections mix enforcement counts, request counts and rates, and the section labels change across eras (e.g. the US-legal-process section is 'legal'/'united_states_government_information_requests'/'us_gov_info_requests' in different years).",
+        "Discord Transparency Reports — Trust & Safety enforcement and government/legal requests, per reporting period (quarterly 'YYYY-Qn' 2022-2023, half-yearly 'YYYY-Hn' for 2024, then explicit ranges such as 2025-03/2026-03). A tidy-long table walked from each report CSV's labelled sub-tables: one row per measured value, identified by section × category × metric × period. Sections include enforcement (accounts/servers/members actioned by policy category, accounts_disabled, servers_removed, appeals, reports, ncmec) and requests (us_gov_info_requests, international_government_information_requests, preservation_requests, emergency_requests — by country). `category` is the row dimension kept verbatim (a policy category, a country, a request type, or a month). `unit` is 'count' or 'percent' (an appeal/report rate carried as the reported percentage number — never SUM a percent). Pin a `section` AND a `metric` before aggregating: sections mix enforcement counts, request counts and rates, and the section labels change across eras (e.g. the US-legal-process section is 'legal'/'united_states_government_information_requests'/'us_gov_info_requests' in different years).",
         "FROM discord_metrics f",
         {
             "period":   "f.period",
@@ -1501,7 +1520,7 @@ TABLES: dict[str, TableSpec] = {
         },
     ),
     "dsa_tdb_metrics": TableSpec(
-        "EU DSA Transparency Database — Statements of Reasons (aggregated). Every content-moderation decision an in-scope platform takes under the Digital Services Act is filed as an individual Statement of Reasons (SoR). The raw database is billions of rows / ~4 TB, so this is a compact RE-AGGREGATION (via the European Commission's own `dsa-tdb` toolbox) into one row per SoR count, identified by section × platform × period × category. `period` is the SoR's created_at month (YYYY-MM), 2023-09 onward. Sections (`section`): 'totals' (category='All'); the single-select cuts 'by_category' (14 DSA statement categories), 'by_decision_ground' (Illegal content / Incompatible with terms), 'by_automated_detection' (Yes/No), 'by_automated_decision' (Fully/Partially/Not automated), 'by_source_type' (Article 16 notice / Trusted flagger / Own-initiative / Other); and the MULTI-select 'by_decision_visibility' (Content removed / Access disabled / Demoted / …). `metric` is always 'statements', `unit` always 'count'. Each single-select cut partitions the platform-month total, so a cut's categories sum back to 'totals' — never sum a cut TOGETHER with 'totals' (double counts), and never sum by_decision_visibility to a total (a SoR can carry several). Volumes are dominated by a few marketplaces (Google Shopping product delistings): pin a `section` and usually a `platform` before aggregating. Top 60 platforms by volume (~99.97% of all SoRs).",
+        "EU DSA Transparency Database — Statements of Reasons (aggregated). Every content-moderation decision an in-scope platform takes under the Digital Services Act is filed as an individual Statement of Reasons (SoR). The raw database is billions of rows / ~4 TB, so this is a compact RE-AGGREGATION (via the European Commission's own `dsa-tdb` toolbox) into one row per SoR count, identified by section × platform × period × category. `period` is the SoR's created_at month (YYYY-MM), 2023-09 onward. Sections (`section`): 'totals' (category='All'); the single-select cuts 'by_category' (14 DSA statement categories), 'by_decision_ground' (Illegal content / Incompatible with terms), 'by_automated_detection' (Yes/No), 'by_automated_decision' (Fully/Partially/Not automated), 'by_source_type' (Article 16 notice / Trusted flagger / Own-initiative / Other); and the MULTI-select 'by_decision_visibility' (Content removed / Access disabled / Demoted / …). `metric` is always 'statements', `unit` always 'count'. Each single-select cut partitions the platform-month total, so a cut's categories sum back to 'totals' — never sum a cut TOGETHER with 'totals' (double counts), and never sum by_decision_visibility to a total (a SoR can carry several). Volumes are dominated by a few marketplaces (Google Shopping product delistings): pin a `section` and usually a `platform` before aggregating. Includes all platforms in the Commission’s monthly aggregates.",
         "FROM dsa_tdb_metrics f",
         {
             "section":  "f.section",
@@ -2380,6 +2399,7 @@ def root() -> dict[str, Any]:
         "endpoints": {
             "GET /": "Public VLOP transparency dashboard (web UI)",
             "GET /api/overview": "Public headline aggregates powering the dashboard (no auth)",
+            "GET /api/report-coverage": "Published periods and pull cadences by source",
             "GET /api/explore/options": "Public: tables + their dimensions/measures for the query builder",
             "POST /api/explore": "Public: run a bounded structured query inline (no auth, row-capped, rate-limited)",
             "POST /api/ask": "Ask in natural language (requires an API key) — an LLM writes the structured query (if enabled)",
@@ -2664,6 +2684,12 @@ def india_page() -> FileResponse:
 def korea_page() -> FileResponse:
     """Serve the Korea (Naver + Kakao) transparency dataset page (reads POST /api/explore)."""
     return _serve_page("korea.html", "Korea transparency page")
+
+
+@app.get("/brazil-eca", response_class=HTMLResponse)
+def brazil_eca_page() -> FileResponse:
+    """Browse Brazil's ECA Digital filings and ANPD analysis."""
+    return _serve_page("brazil-eca.html", "Brazil ECA Digital")
 
 
 @app.get("/taiwan", response_class=HTMLResponse)
@@ -4232,6 +4258,11 @@ def _leg_warnings(
                 "'metric', so it may add different quantities. Filter or group "
                 "by 'metric'."
             )
+    if table == "brazil_eca_metrics" and any(a.function in ("SUM", "AVG") for a in aggregates):
+        out.append(
+            "Brazil ECA Digital figures mix reporting windows, overlapping categories and "
+            "repeated denominators. Inspect individual responses before combining values."
+        )
     # taiwan_metrics spans the NPA monthly DNS-blocking stream and the ad
     # platforms' statutory reports (whose periods are coverage windows and
     # whose metrics count different quantities, some parts/subsets of others).
@@ -5252,6 +5283,14 @@ FIELD_HELP: dict[str, str] = {
     "geographic_scope": "The population represented by the filed metric (for example global, united_states, or reported when the PDF does not expose a reusable scope label). Never add overlapping scopes.",
     "source_file": "Archived source PDF containing this value. Use with page to verify the extraction.",
     "page": "The 1-based page number in the archived source PDF, for verifying the reported value in context.",
+    "document_id": "ANPD filing number in Brazil’s SEI register, including leading zeroes.",
+    "coverage": "Dates covered by the filing. Providers may use different start dates in one cycle.",
+    "chart_id": "ANPD chart identifier or annex identifier for a reported figure.",
+    "title": "Source chart or table title.",
+    "figure": "Figure reference in the source.",
+    "response": "Original response or reported figure. Read alongside any numeric value.",
+    "base": "Denominator for this chart, where supplied. Repeated bases must not be summed.",
+    "source_url": "Link to the original filing, data or analysis behind this row.",
     # ── Taiwan Anti-Fraud Act (tidy-long taiwan_metrics) ──
     "publisher": "Who published the figures: 'NPA-165' (the National Police Agency / 165 anti-fraud hotline government stream, monthly periods) or a designated ad platform's statutory report ('Google'/'LINE'/'TikTok', coverage-window periods like '2024-07..2025-06'; Meta's report exists but isn't retrievable yet). Pin this before comparing values — each publisher reports different quantities over different windows.",
     # ── Google user-data / Microsoft LERR / LinkedIn (tidy-long, ranged) ──
@@ -5309,6 +5348,8 @@ def _example_for(table: str, spec: TableSpec) -> dict[str, Any]:
     exactly the aggregation errors these datasets' docs forbid (summing rates
     or medians, adding total rows to their own breakdown, mixing units) —
     a row count is meaningful on every table without pinning anything."""
+    if table == "brazil_eca_reports":
+        return {"table": table, "fields": list(spec.dimensions), "max_count": 25}
     measures = list(spec.measures)
     # Group by a dimension the table actually has — service_name for the DSA
     # tables, but gr_removals has no service_name, so fall back to its first
@@ -5369,6 +5410,52 @@ def list_fields(table: str | None = None) -> dict[str, Any]:
     if spec is None:
         raise HTTPException(status_code=404, detail=f"Unknown table '{table}'. See GET /api/tables.")
     return _table_fields_doc(table, spec)
+
+
+@api_router.get("/report-coverage")
+@lru_cache(maxsize=1)
+def report_coverage() -> dict[str, Any]:
+    """Observed coverage and polling frequency for scheduled sources in this release."""
+    sources = []
+    conn = _connect_ro()
+    try:
+        for src in SOURCES:
+            streams: list[dict[str, Any]] = []
+            for name, split in COVERAGE[src.name].items():
+                spec = TABLES[name]
+                # Only fixed registry expressions enter SQL. Google and Apple
+                # use chronologically ordered IDs rather than sortable labels.
+                period = "f.year" if name == "github_metrics" else spec.dimensions["period"]
+                order = spec.dimensions.get("period_ord", period)
+                group = spec.dimensions[split] if split else "NULL"
+                rows = conn.execute(
+                    f"SELECT {group}, {period}, COUNT(*) {spec.from_sql} "
+                    f"GROUP BY 1, 2 ORDER BY 1, {order}"
+                )
+                series: dict[str, dict[str, Any]] = {}
+                for key, label, count in rows:
+                    stream = series.setdefault(key, {
+                        "table": name, "first_period": label, "rows": 0,
+                        **({split: key} if split else {}),
+                    })
+                    stream["rows"] += count
+                    stream["latest_period"] = label
+                    stream["latest_period_rows"] = count
+                streams.extend(series.values())
+            sources.append({
+                "source": src.name, "cadence": src.cadence, "check_interval_days": src.days,
+                "frequent_check_months": src.peak_months,
+                "interval_in_those_months_days": 3 if src.peak_months else None,
+                "series": streams,
+            })
+    finally:
+        conn.close()
+    return {
+        "version": _dataset_version(),
+        "note": "Periods are observed labels and may be partial. Row counts measure records, "
+                "not events. GitHub periods here are years. Coverage varies by publisher.",
+        "sources": sources,
+    }
 
 
 @api_router.get("/tables")

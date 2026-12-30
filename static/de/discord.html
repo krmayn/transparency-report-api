@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Discord-Transparenzberichte — Transparency Report API</title>
-<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country, quarterly since 2022." />
+<meta name="description" content="Discord's Transparency Reports — Trust &amp; Safety enforcement by policy category (accounts, servers and members actioned) and government / legal requests by country since 2022." />
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">Discord · Vierteljährlich / Halbjährlich · 2022 – 2024</span>
+    <span class="badge">Discord · Unterschiedliche Zeiträume · Seit 2022</span>
     <h1>Discord-Transparenzberichte</h1>
-    <p>Discords Transparenzberichte, je Berichtszeitraum (vierteljährlich bis 2023, halbjährlich ab 2024): Trust-&-Safety-Maßnahmen — Konten, Server und Mitglieder nach Richtlinienkategorie, deaktivierte Konten, entfernte Server, Einsprüche — sowie behördliche/rechtliche Anfragen (US-Rechtsverfahren, internationale, Sicherungs- und Notfallanfragen) nach Land. Ein Tidy-long-Datensatz: jede Zeile ist ein Messwert, identifiziert durch Sektion × Zeitraum × Kategorie × Metrik. Die Sektionsbezeichnungen ändern sich über die Zeiträume, und Einspruchs-/Meldequoten sind Prozentwerte; jede Ansicht dieser Seite fixiert eine einzelne Sektion und Metrik.</p>
+    <p>Discords Transparenzberichte, je Berichtszeitraum: Trust-&-Safety-Maßnahmen — Konten, Server und Mitglieder nach Richtlinienkategorie, deaktivierte Konten, entfernte Server, Einsprüche — sowie behördliche/rechtliche Anfragen (US-Rechtsverfahren, internationale, Sicherungs- und Notfallanfragen) nach Land. Ein Tidy-long-Datensatz: jede Zeile ist ein Messwert, identifiziert durch Sektion × Zeitraum × Kategorie × Metrik. Die Sektionsbezeichnungen ändern sich über die Zeiträume, und Einspruchs-/Meldequoten sind Prozentwerte; jede Ansicht dieser Seite fixiert eine einzelne Sektion und Metrik.</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -673,7 +673,7 @@ display: flex; align-items: center; justify-content: space-between;
 
       <div class="chart-card wide">
         <h3>Deaktivierte Konten im Zeitverlauf</h3>
-        <p class="chart-sub">Wegen Richtlinienverstößen deaktivierte Konten, je Berichtszeitraum. Discord wechselte 2024 von Quartals- zu Halbjahresberichten, die beiden Reihen decken also unterschiedlich lange Fenster ab und sind nicht direkt vergleichbar; Q4 2022 wurde nicht gemeldet.</p>
+        <p class="chart-sub">Discord meldet deaktivierte Konten je Quartal, je Halbjahr und für den Zeitraum März 2025 bis März 2026. Vergleichen Sie nur gleich lange Zeiträume. Für das 4. Quartal 2022 fehlt ein Wert.</p>
         <div class="chart-loading" id="req-loading">Wird geladen…</div>
         <canvas id="chart-req" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-req-table" class="sr-only"></div>
@@ -965,17 +965,17 @@ display: flex; align-items: center; justify-content: space-between;
 
   function renderCharts(req, cty, rem, usa) {
     if (!req.rows.length) { emptyChart('req-loading'); } else {
-      // Quarterly (2022–2023) and half-yearly (2024+) periods cover different
-      // spans — one continuous line would read the grain change as a trend
-      // (a half-year of volume looks like a jump vs a quarter). Split them
-      // into two labelled series instead.
+      // Keep windows of unequal length in separate series.
       var labels = req.rows.map(function (r) { return r[0]; });
-      var isH = function (pd) { return pd.indexOf('-H') >= 0; };
+      function series(pattern) {
+        return req.rows.map(function (r) { return pattern.test(r[0]) ? r[1] : null; });
+      }
       srTable('chart-req-table', ["Zeitraum", "Deaktivierte Konten"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));
       linesChart('chart-req', 'req-loading', 'chart-req-table', labels, [
-        { label: "Je Quartal (2022–2023)", data: req.rows.map(function (r) { return isH(r[0]) ? null : r[1]; }) },
-        { label: "Je Halbjahr (2024+)", data: req.rows.map(function (r) { return isH(r[0]) ? r[1] : null; }) },
+        { label: "Quartal", data: series(/-Q[1-4]$/) },
+        { label: "Halbjahr", data: series(/-H[12]$/) },
+        { label: "Anderer Zeitraum", data: series(/\//) },
       ]);
     }
     if (!cty.rows.length) { emptyChart('cty-loading'); } else {

@@ -2753,13 +2753,13 @@ class TestGRTable:
         data = json.loads(pathlib.Path(__file__).with_name("data")
                           .joinpath("google-government-removals.json").read_text())
         periods = data["periods"]
-        assert len(periods) == 31
+        assert len(periods) >= 31
         assert periods[0] == "January - June 2011"
-        assert periods[-1] == "January - June 2026"
-        assert len(data["rows"]) == 30040
+        assert periods[30] == "January - June 2026"
+        assert sum(r[0] <= 30 for r in data["rows"]) == 30040
         latest = [r for r in data["rows"] if r[0] == 30]
         assert [sum(r[i] for r in latest) for i in (5, 6)] == [47696, 1057961]
-        assert [sum(r[i] for r in data["rows"]) for i in (5, 6)] == [652985, 8915956]
+        assert [sum(r[i] for r in data["rows"] if r[0] <= 30) for i in (5, 6)] == [652985, 8915956]
         # Row width matches the schema the seeder expects (5 dims + 8 measures).
         assert all(len(row) == 13 for row in data["rows"][:50])
 

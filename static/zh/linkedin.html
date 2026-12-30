@@ -659,7 +659,7 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">LinkedIn · 半年度 · 2015 – 2025</span>
+    <span class="badge">LinkedIn · 半年度 · 2015 年起</span>
     <h1>LinkedIn 政府请求</h1>
     <p>LinkedIn 报告的政府请求，每半年：按国家划分的会员数据请求（请求数、涉及账号、披露比例）、美国法律程序细分（国家安全数据仅以<strong>区间</strong>形式报告），以及政府内容删除请求。tidy-long 格式数据集：每行是一个测量值，由数据集 × 半年 × 国家 × 指标标识。百分比切勿求和，区间不可累加；本页面每个视图都固定单一数据集和指标。</p>
   </header>
@@ -669,6 +669,7 @@ display: flex; align-items: center; justify-content: space-between;
   <section class="data-section" aria-label="Charts">
     <h2>趋势</h2>
     <p class="sub">报告数据的交互式视图。每个图表都有面向屏幕阅读器的文字替代。</p>
+    <p class="sub" id="period-note" hidden>2026年上半年仅展示会员数据请求。LinkedIn 的美国明细表和内容移除表中年份标注不一致，因此未纳入这两项数据。</p>
     <div class="chart-grid">
 
       <div class="chart-card wide">
@@ -964,6 +965,11 @@ display: flex; align-items: center; justify-content: space-between;
   function USA_Q() { return {"table":"linkedin_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["us_breakdown"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
 
   function renderCharts(req, cty, rem, usa) {
+    function h1(row) { return row[0] === '2026-H1'; }
+    document.getElementById('period-note').hidden = !(
+      req.rows.some(h1) && rem.rows.length && usa.rows.length &&
+      !rem.rows.some(h1) && !usa.rows.some(h1)
+    );
     if (!req.rows.length) { emptyChart('req-loading'); } else {
       srTable('chart-req-table', ["半年", "请求数"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));

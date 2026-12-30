@@ -15,6 +15,7 @@ report table, queried independently via the API's `table` selector.
 import argparse
 import json
 import os
+import re
 import sqlite3
 from typing import Any
 
@@ -26,9 +27,7 @@ _DEFAULT_SOURCE = os.getenv(
 )
 _DEFAULT_GR_SOURCE = os.getenv(
     "SEED_GR_SOURCE_JSON",
-    os.path.normpath(
-        os.path.join(HERE, "..", "krMaynard.github.io", "data", "google-government-removals.json")
-    ),
+    os.path.join(HERE, "data", "google-government-removals.json"),
 )
 _DEFAULT_DB = os.getenv("DB_PATH", os.path.join(HERE, "demo.db"))
 # Vendored in-repo catalogue (one row per non-VLOP report URL).
@@ -503,6 +502,18 @@ CREATE TABLE korea_metrics (
     value    REAL
 );
 CREATE INDEX idx_korea_category ON korea_metrics(category);
+
+-- Brazil ECA Digital, Art. 31. A filing cycle can contain different coverage windows.
+CREATE TABLE brazil_eca_reports (
+    platform TEXT NOT NULL, period TEXT NOT NULL, coverage TEXT NOT NULL,
+    document_id TEXT NOT NULL, source_url TEXT NOT NULL, PRIMARY KEY(period, document_id)
+);
+CREATE TABLE brazil_eca_metrics (
+    period TEXT NOT NULL, platform TEXT, section TEXT NOT NULL, chart_id TEXT NOT NULL,
+    title TEXT NOT NULL, figure TEXT NOT NULL, category TEXT NOT NULL, metric TEXT NOT NULL,
+    response TEXT NOT NULL, source_url TEXT NOT NULL, value INTEGER, base INTEGER
+);
+CREATE INDEX idx_eca_chart ON brazil_eca_metrics(period, chart_id, platform);
 
 -- Taiwan Anti-Fraud Act data (taiwan-anti-fraud/build_taiwan.py). Tidy-long:
 -- currently the NPA Art. 42 DNS-blocklist aggregate (sites blocked per month x
@@ -1460,6 +1471,37 @@ def build_korea_db(data: dict[str, Any], db_path: str) -> int:
         conn.close()
 
 
+def build_brazil_eca_db(data: dict[str, Any], db_path: str) -> tuple[int, int]:
+    """Load the ANPD filing index and chart cells together, preserving text and nulls."""
+    reports, metrics = data["reports"], data["metrics"]
+    if not reports or not metrics:
+        raise ValueError("Missing ECA reports or metrics")
+    periods = {r["period"] for r in reports}
+    for row in reports + metrics:
+        if row["period"] not in periods or not re.fullmatch(r"[0-9]{4}-H[12]", row["period"]):
+            raise ValueError("Unknown ECA filing cycle")
+        if not row["source_url"].startswith("https://"):
+            raise ValueError("Expected HTTPS ECA source")
+    for cell in metrics:
+        for key in ("base", "value"):
+            if cell[key] is not None and type(cell[key]) is not int:
+                raise ValueError(f"Invalid ECA {key}")
+    conn = sqlite3.connect(db_path)
+    try:
+        with conn:
+            conn.executemany(
+                "INSERT INTO brazil_eca_reports VALUES (:platform, :period, :coverage, "
+                ":document_id, :source_url)", reports,
+            )
+            conn.executemany(
+                "INSERT INTO brazil_eca_metrics VALUES (:period, :platform, :section, :chart_id, "
+                ":title, :figure, :category, :metric, :response, :source_url, :value, :base)", metrics,
+            )
+    finally:
+        conn.close()
+    return len(reports), len(metrics)
+
+
 def build_taiwan_db(data: dict[str, Any], db_path: str) -> int:
     """Populate the taiwan_metrics table in an existing DB at db_path.
 
@@ -2384,6 +2426,8 @@ def main() -> None:
                         help="Path to india-it-rules.json")
     parser.add_argument("--korea-source", default=_DEFAULT_KOREA_SOURCE,
                         help="Path to korea-transparency.json")
+    parser.add_argument("--brazil-eca-source", default=os.path.join(HERE, "data", "brazil-eca.json"),
+                        help="Path to the Brazil ECA Digital filing index and metrics")
     parser.add_argument("--taiwan-source", default=_DEFAULT_TAIWAN_SOURCE,
                         help="Path to taiwan-anti-fraud.json")
     parser.add_argument("--turkey-source", default=_DEFAULT_TURKEY_SOURCE,
@@ -2544,6 +2588,10 @@ def main() -> None:
               f"{len({r[2] for r in korea_data['rows']})} periods")
     else:
         print(f"  (skipping Korea transparency — not found: {args.korea_source})")
+
+    with open(args.brazil_eca_source, encoding="utf-8") as f:
+        eca_reports, eca_metrics = build_brazil_eca_db(json.load(f), args.db)
+    print(f"  Brazil ECA Digital: {eca_reports} filings, {eca_metrics} metric rows")
 
     if os.path.isfile(args.taiwan_source):
         with open(args.taiwan_source, "r", encoding="utf-8") as f:

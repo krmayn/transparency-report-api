@@ -650,9 +650,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">TikTok · 自愿 · 每季度 · 2020 – 2026</span>
+    <span class="badge">TikTok · 自愿 · 每季度 · 2020 年起</span>
     <h1>TikTok — 社区自律公约执行报告</h1>
-    <p>TikTok 最重要的<strong>自愿</strong>透明度报告——它移除了多少违规内容、有多主动、有多迅速，自2020年第三季度起按季度发布。与 TikTok 依法必报的 <strong>DSA</strong> 报告及其<strong>政府／法律请求</strong>披露（二者在本站均单独列出）不同，CGER 是 TikTok 对应于 Meta《社群守则执行报告》的报告。核心指标：<strong>移除视频总数</strong>（以及账号、评论、虚假互动、LIVE）、<strong>主动移除率</strong>（在任何用户举报前移除的比例）、<strong>移除速度</strong>（在任何观看前／24小时内）以及<strong>已恢复视频</strong>。这是一个 tidy-long 数据集：每行是由 时段 × 指标 × 政策 × 审核任务 标识的一个测量值。各类比率是1的分数（不要求和）；<code>policy</code> 与 <code>task</code> 的细分各自带有 <code>All</code> 汇总，因此本页一次只显示一种粒度。仅全球数据。</p>
+    <p>TikTok 最重要的<strong>自愿</strong>透明度报告——它移除了多少违规内容、有多主动、有多迅速，自2020年第三季度起按季度发布。与 TikTok 依法必报的 <strong>DSA</strong> 报告及其<strong>政府／法律请求</strong>披露（二者在本站均单独列出）不同，CGER 是 TikTok 对应于 Meta《社群守则执行报告》的报告。核心指标：<strong>移除视频总数</strong>（以及账号、评论、虚假互动、LIVE）、<strong>主动移除率</strong>（在任何用户举报前移除的比例）、<strong>移除速度</strong>（在任何观看前／24小时内）以及<strong>已恢复视频</strong>。这是一个 tidy-long 数据集：每行是由 时段 × 指标 × 政策 × 审核任务 标识的一个测量值。各类比率是1的分数（不要求和）；<code>policy</code> 与 <code>task</code> 的细分各自带有 <code>All</code> 汇总，因此本页一次只显示一种粒度。</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -660,11 +660,12 @@ display: flex; align-items: center; justify-content: space-between;
   <section class="data-section" aria-label="Charts">
     <h2>趋势</h2>
     <p class="sub">报告数据的交互式视图。每个图表都有面向屏幕阅读器的文字替代。</p>
+    <p class="sub"><strong>从2026年第三季度起，TikTok 的全球数据不包括美国。与此前季度的差异可能源于统计范围的变化。</strong></p>
     <div class="chart-grid">
 
       <div class="chart-card wide">
         <h3>各季度移除视频总数</h3>
-        <p class="chart-sub">TikTok 每季度因违反社区自律公约而移除的视频（全球）。</p>
+        <p class="chart-sub">TikTok 每季度因违反社区自律公约而移除的视频数。</p>
         <div class="chart-loading" id="vids-loading">加载中…</div>
         <canvas id="chart-vids" height="140" aria-hidden="true" class="hidden"></canvas>
         <div id="chart-vids-table" class="sr-only"></div>
@@ -692,7 +693,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── Removal speed & proactivity table ──────────────────────── -->
   <section class="data-section">
     <h2>移除速度与主动性（最近季度）</h2>
-    <p class="sub">TikTok 在最近季度的全球移除质量率。为1的分数，以百分比显示——不要求和。</p>
+    <p class="sub">TikTok 在最近季度的移除质量率。为1的分数，以百分比显示——不要求和。</p>
     <div class="results" id="rateTable" aria-busy="true">
       <div class="results-loading">加载中…</div>
     </div>
@@ -958,8 +959,8 @@ display: flex; align-items: center; justify-content: space-between;
   ];
   function VIDS_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"EQ","field_name":"metric","field_values":["Total videos removed"]}].concat(ALL_GRAIN)},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":60}; }
   function PRO_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"EQ","field_name":"metric","field_values":["Proactive removal rate"]}].concat(ALL_GRAIN)},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":60}; }
-  function POL_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"EQ","field_name":"metric","field_values":["Total videos removed"]},{"operation":"EQ","field_name":"policy_type","field_values":["Policy"]},{"operation":"EQ","field_name":"task_type","field_values":["All"]},{"operation":"EQ","field_name":"task","field_values":["All"]}]},"group_by":["period","issue"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":600}; }
-  function RATES_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"IN","field_name":"metric","field_values":["Proactive removal rate","Removal rate before any views","Removal rate within 24 hours"]}].concat(ALL_GRAIN)},"group_by":["period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":300}; }
+  function POL_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"EQ","field_name":"metric","field_values":["Total videos removed"]},{"operation":"EQ","field_name":"policy_type","field_values":["Policy"]},{"operation":"EQ","field_name":"task_type","field_values":["All"]},{"operation":"EQ","field_name":"task","field_values":["All"]}]},"group_by":["period","issue"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"desc"}],"max_count":600}; }
+  function RATES_Q() { return {"table":"tiktok_cger_metrics","query":{"and":[{"operation":"IN","field_name":"metric","field_values":["Proactive removal rate","Removal rate before any views","Removal rate within 24 hours"]}].concat(ALL_GRAIN)},"group_by":["period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"period","order":"desc"}],"max_count":300}; }
 
   // Given rows [period, key, n], keep only the latest period and return
   // [{area, value}] sorted by value descending.

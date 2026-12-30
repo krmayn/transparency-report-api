@@ -659,7 +659,7 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">LinkedIn · 반기별 · 2015 – 2025</span>
+    <span class="badge">LinkedIn · 반기별 · 2015년부터</span>
     <h1>LinkedIn 정부 요청</h1>
     <p>LinkedIn이 보고한 정부 요청, 반기별: 국가별 회원 데이터 요청(요청 수, 대상 계정 수, 공개 비율), 미국 법적 절차 세부 내역(국가안보 수치는 <strong>범위 값</strong>으로만 보고), 정부의 콘텐츠 삭제 요청. tidy-long 형식 데이터셋: 각 행은 데이터셋 × 반기 × 국가 × 지표로 식별되는 하나의 측정값입니다. 백분율은 절대 합산해서는 안 되고 범위도 합산할 수 없으며, 이 페이지의 각 보기는 단일 데이터셋과 지표를 고정합니다.</p>
   </header>
@@ -669,6 +669,7 @@ display: flex; align-items: center; justify-content: space-between;
   <section class="data-section" aria-label="Charts">
     <h2>트렌드</h2>
     <p class="sub">보고된 수치의 인터랙티브 보기입니다. 각 차트에는 스크린 리더용 텍스트 대체가 제공됩니다.</p>
+    <p class="sub" id="period-note" hidden>2026년 상반기에는 회원 정보 요청만 표시합니다. LinkedIn의 미국 세부 통계와 콘텐츠 삭제 표에는 연도가 서로 다르게 표기되어 있습니다.</p>
     <div class="chart-grid">
 
       <div class="chart-card wide">
@@ -964,6 +965,11 @@ display: flex; align-items: center; justify-content: space-between;
   function USA_Q() { return {"table":"linkedin_metrics","query":{"and":[{"operation":"EQ","field_name":"dataset","field_values":["us_breakdown"]},{"operation":"EQ","field_name":"metric","field_values":["requests"]}]},"group_by":["period"],"aggregates":[{"function":"SUM","field_name":"value_low","alias":"n"}],"sort":[{"field_name":"period","order":"asc"}],"max_count":50}; }
 
   function renderCharts(req, cty, rem, usa) {
+    function h1(row) { return row[0] === '2026-H1'; }
+    document.getElementById('period-note').hidden = !(
+      req.rows.some(h1) && rem.rows.length && usa.rows.length &&
+      !rem.rows.some(h1) && !usa.rows.some(h1)
+    );
     if (!req.rows.length) { emptyChart('req-loading'); } else {
       srTable('chart-req-table', ["반기", "요청 수"],
         req.rows.map(function (r) { return [r[0], fmt(r[1])]; }));

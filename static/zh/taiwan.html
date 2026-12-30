@@ -659,9 +659,9 @@ display: flex; align-items: center; justify-content: space-between;
 
 <main id="main" tabindex="-1">
   <header>
-    <span class="badge">台湾 · 月度 · 2025 – 2026</span>
+    <span class="badge">台湾 · 警方月度数据 · 平台年度报告</span>
     <h1>台湾反诈骗法数据</h1>
-    <p>依据台湾《诈欺犯罪危害防制条例》发布的执法数据：警政署依第42条暂停 DNS 解析的诈骗网站登记册，汇总为按月份 × 官方网站类别（網站性質——标签保留繁体原文）的封锁网站计数。数据集按发布者索引：指定平台（Google、LINE、TikTok——Meta 的报告尚无法获取）的首份法定反诈骗透明度报告现已与下方的警政数据并列收录。</p>
+    <p>依据台湾《诈欺犯罪危害防制条例》发布的执法数据：警政署依第42条暂停 DNS 解析的诈骗网站登记册，汇总为按月份 × 官方网站类别（網站性質——标签保留繁体原文）的封锁网站计数。数据集按发布者索引：指定平台（Google、LINE、TikTok——Meta 的报告尚无法获取）的法定反诈骗透明度报告现已与下方的警政数据并列收录。</p>
   </header>
 
   <div class="error hidden" id="load-error" role="alert"></div>
@@ -711,7 +711,7 @@ display: flex; align-items: center; justify-content: space-between;
   <!-- ── 平台法定报告 ─────────────────────────────── -->
   <section class="data-section">
     <h2>平台法定报告</h2>
-    <p class="sub">指定广告平台依该条例发布的首份反诈骗透明度报告：收到的政府通报，以及处置的广告、网址和账号数量。各平台的涵盖期间不同，因此数字不可跨平台比较。</p>
+    <p class="sub">指定广告平台依该条例发布的反诈骗透明度报告：收到的政府通报，以及处置的广告、网址和账号数量。各平台的涵盖期间不同，因此数字不可跨平台比较。</p>
     <div class="results" id="platformReports" aria-busy="true">
       <div class="results-loading">加载中…</div>
     </div>
@@ -721,7 +721,7 @@ display: flex; align-items: center; justify-content: space-between;
 </main>
 
 <footer>
-  <p>来源：警政署第42条 DNS 暂停登记册，经台湾开放数据平台（<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw 数据集 176455</a>）。平台法定报告：Google、LINE、TikTok（2025年首轮；来源已存档于数据仓库）。数据经由 <a href="/api">Transparency Report API</a> · <a href="/zh/methodology">方法论</a> · <a href="/zh/api-key">API 密钥</a> · <a href="/zh/privacy">隐私</a></p>
+  <p>来源：警政署第42条 DNS 暂停登记册，经台湾开放数据平台（<a href="https://data.gov.tw/dataset/176455" target="_blank" rel="noopener noreferrer">data.gov.tw 数据集 176455</a>）。平台法定报告：Google、LINE、TikTok（来源已存档于数据仓库）。数据经由 <a href="/api">Transparency Report API</a> · <a href="/zh/methodology">方法论</a> · <a href="/zh/api-key">API 密钥</a> · <a href="/zh/privacy">隐私</a></p>
   <p class="provenance" id="provenance" hidden><span class="prov-label">快照：</span> <span id="prov-snap"></span> · <span class="prov-label">引用格式：</span> <span id="prov-cite"></span></p>
 </footer>
 
@@ -967,6 +967,7 @@ display: flex; align-items: center; justify-content: space-between;
     METRIC_INFO.forEach(function (m, i) { order[m[0]] = i; });
     rows = rows.slice().sort(function (a, b) {
       if (a[0] !== b[0]) return a[0] < b[0] ? -1 : 1;
+      if (a[1] !== b[1]) return a[1] > b[1] ? -1 : 1;
       var oa = order[a[2]] != null ? order[a[2]] : 999;
       var ob = order[b[2]] != null ? order[b[2]] : 999;
       return oa - ob;
@@ -1009,7 +1010,7 @@ display: flex; align-items: center; justify-content: space-between;
 
     // 平台法定报告: every reported figure, publisher by publisher.
     try {
-      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"}],"max_count":60});
+      var d3 = await explore({"table":"taiwan_metrics","query":{"and":[{"operation":"IN","field_name":"section","field_values":["afa_transparency_report","platform_enforcement"]}]},"group_by":["publisher","period","metric"],"aggregates":[{"function":"SUM","field_name":"value","alias":"n"}],"sort":[{"field_name":"publisher","order":"asc"},{"field_name":"period","order":"desc"}],"max_count":500});
       renderPlatformReports(d3.rows || []);
     } catch (err) {
       showError('platformReports', "加载平台报告失败：" + err.message);

@@ -4,9 +4,31 @@ import io
 import json
 from pathlib import Path
 import sys
+import re
+from urllib.request import urlopen
 from zipfile import ZipFile
 
-SOURCE = "https://storage.googleapis.com/transparencyreport/report-downloads/government-removals_2026-1-1_2026-6-30_en_v1.zip"
+INDEX = "https://transparencyreport.google.com/transparencyreport/api/v3/shareddata/pdf/allfilepaths?report_id=2"
+
+
+def latest():
+    """Resolve the latest English ZIP using Google's published download list."""
+    with urlopen(INDEX, timeout=60) as response:
+        data = json.loads(response.read().decode().removeprefix(")]}'"))
+    records = data[0][1]
+    urls = [(end, url) for _, end, lang, url, *_ in records if lang == "en" and re.fullmatch(
+        r"https://storage\.googleapis\.com/transparencyreport/report-downloads/"
+        r"government-removals_[0-9-]+_[0-9-]+_en_v[0-9]+\.zip", url)]
+    end, url = max(urls)
+    print("Google removals:", url)
+    with urlopen(url, timeout=120) as response:
+        result = build(io.BytesIO(response.read()))
+    if not result["periods"][-1].endswith(str(end[0])) or (
+            result["periods"][-1].startswith("July") != (end[1] == 12)):
+        raise ValueError("ZIP does not match published reporting period")
+    return result
+
+
 FIELDS = "time_period country_name cldr_territory requestor product reason number_of_requests items_requested items_removed_legal items_removed_policy items_content_not_found items_not_enough_info items_no_action_taken items_content_already_removed".split()
 SCHEMA = "period country requestor product reason num_requests items_requested removed_legal removed_policy not_found not_enough_info no_action already_removed".split()
 
@@ -45,6 +67,6 @@ def build(archive):
 
 
 if __name__ == "__main__":
-    result = build(sys.argv[1])
+    result = latest() if sys.argv[1] == "--download" else build(sys.argv[1])
     target = Path(__file__).resolve().parents[1] / "data/google-government-removals.json"
     target.write_text(json.dumps(result, separators=(",", ":"), ensure_ascii=False) + "\n", encoding="utf-8")

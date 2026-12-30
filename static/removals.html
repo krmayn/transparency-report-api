@@ -419,6 +419,14 @@ display: flex; align-items: center; justify-content: space-between;
       Korea — Network Act
     </a>
 
+    <a href="/brazil-eca" class="nav-item">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M8 1.7 2.7 3.6v4.2c0 3.2 2.5 5.2 5.3 6.5 2.8-1.3 5.3-3.3 5.3-6.5V3.6Z" stroke-linejoin="round"/>
+        <path d="m5.6 7.8 1.7 1.8 3.1-3.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      Brazil · ECA Digital
+    </a>
+
     <a href="/taiwan" class="nav-item">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
         <path d="M8 2.1 14.6 13.4H1.4L8 2.1z" stroke-linejoin="round"/>
@@ -1316,6 +1324,15 @@ display: flex; align-items: center; justify-content: space-between;
       document.getElementById('stat-items').textContent    = fmt(d.total_items);
       document.getElementById('stat-countries').textContent = d.country_count;
       document.getElementById('stat-periods').textContent  = d.period_count;
+      if (d.period_count > 31) {
+        document.querySelector('header .badge').textContent = 'Google · ' + d.coverage;
+        document.querySelector('header .badge').parentElement.querySelector('p').hidden = true;
+        const oldSummary = document.querySelector('#compare-latest');
+        if (oldSummary) oldSummary.previousElementSibling.hidden = true;
+        document.querySelectorAll('footer p').forEach(function (p) {
+          if (p.textContent.includes('2026')) p.hidden = true;
+        });
+      }
       document.getElementById('stats').removeAttribute('aria-busy');
 
       // Provenance + citation line (dataset snapshot date + covered window).

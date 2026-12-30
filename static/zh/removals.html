@@ -1308,6 +1308,15 @@ display: flex; align-items: center; justify-content: space-between;
       document.getElementById('stat-items').textContent    = fmt(d.total_items);
       document.getElementById('stat-countries').textContent = d.country_count;
       document.getElementById('stat-periods').textContent  = d.period_count;
+      if (d.period_count > 31) {
+        document.querySelector('header .badge').textContent = 'Google · ' + d.coverage;
+        document.querySelector('header .badge').parentElement.querySelector('p').hidden = true;
+        const oldSummary = document.querySelector('#compare-latest');
+        if (oldSummary) oldSummary.previousElementSibling.hidden = true;
+        document.querySelectorAll('footer p').forEach(function (p) {
+          if (p.textContent.includes('2026')) p.hidden = true;
+        });
+      }
       document.getElementById('stats').removeAttribute('aria-busy');
 
       // Provenance + citation line (dataset snapshot date + covered window).

@@ -25,14 +25,14 @@ Highlights of the corpus:
   [dsa-transparency-data](https://github.com/krMaynard/dsa-transparency-data)
   catalogue (241 platforms, 81 of which publish the harmonised template).
 - **The EU DSA Transparency Database** — the *decision-level* Statements of
-  Reasons (a compact re-aggregation of the Commission's monthly aggregates, top
-  60 platforms, 2023-09 onward), distinct from the Art. 15/24 aggregated reports above.
+  Reasons (a compact re-aggregation of the Commission's monthly aggregates, all
+  reporting platforms, 2023-09 onward), distinct from the Art. 15/24 aggregated reports above.
 - **Platforms' voluntary content-moderation reports** — Meta's Community
   Standards Enforcement Report and TikTok's Community Guidelines Enforcement Report.
 - **Government-request & platform transparency reports** — Google (content
   removals **and** user-data requests), Apple, Microsoft, LinkedIn, TikTok,
   Discord, GitHub, Snap, and Korea's Naver + Kakao.
-- **National / regional transparency-law filings** — India's IT Rules 2021,
+- **National / regional transparency-law filings** — [Brazil ECA Digital](https://api.krm.fyi/brazil-eca), India's IT Rules 2021,
   Türkiye's Law 5651, Taiwan's Anti-Fraud Act, Singapore's Online Safety Code,
   Korea's Network Act, Japan's 情プラ法 (IDPA), and Texas HB 20 and Austria's KoPl-G.
 - **Other EU regulations & security data** — the Terrorist Content Online
@@ -53,6 +53,29 @@ per-chart **"Show data / Download CSV"** export, alongside the flagship
 interactive query builder and natural-language "Ask" box at `/reports`. The DSA
 dashboard automatically detects repeat harmonised filings and compares their
 reported totals, calendar-day-normalised rates, and category movement.
+
+## Scheduled coverage
+
+[GET /api/report-coverage](https://api.krm.fyi/api/report-coverage) lists the first and latest
+observed periods, row counts and check intervals for 19 scheduled sources. A period
+can be incomplete. Check the individual streams before comparing totals.
+
+[ANPD’s ECA Digital register](https://www.gov.br/anpd/pt-br/assuntos/relatorios-transparencia)
+is available through `brazil_eca_reports` (one row per filing) and `brazil_eca_metrics`
+(chart responses and selected counts from the annexes). The dashboard offers CSV
+export of the filtered results. Use `period` to select a filing cycle, then check
+`coverage` for the actual window. The 19 first-cycle filings have different start
+and end dates. Read `response` alongside `value` and follow each `source_url`
+for the original data. Chart categories overlap and repeated bases are not additive.
+
+```sh
+curl -fsS https://api.krm.fyi/api/explore -H 'Content-Type: application/json' \
+  -d '{"table":"brazil_eca_reports","fields":["platform","period","coverage","source_url"]}'
+```
+
+The [self-hosting guide](DEPLOY-SELFHOST.md#scheduled-pulls) describes the collection,
+validation and release process. The EU DSA aggregate feed is separate from the
+half-yearly platform filing archive.
 
 ## Demo walkthrough
 
@@ -715,8 +738,8 @@ Copy `.env.example` to `.env` and edit before running Docker Compose.
 
 The image is **self-contained**: `demo.db` is seeded at build time from the
 vendored dataset snapshot (`data/vlop-dsa.json`), so the running container needs
-no external data source. Refresh the snapshot with `scripts/refresh-dataset.sh`
-when the upstream dataset changes, then rebuild.
+no external data source. Use `scripts/revendor_data.py` to copy reviewed source archives.
+Check local scheduled additions before rebuilding.
 
 ### Docker Compose (with Redis)
 
